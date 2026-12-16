@@ -310,6 +310,66 @@ the documentation phase.
 
 Successful CI execution remains pending.
 
+## 2026-12-16 - L01.7.B - Runtime architecture
+
+Status: PASS.
+
+Source: GitHub repository inspection.
+
+| Repository          | Revision |
+| ------------------- | -------- |
+| websocket-client    | a3d305d  |
+| asyncapi-to-angular | 2d53c1b  |
+
+The websocket-client architecture document was reviewed.
+
+The document consolidates the runtime design, including:
+
+- Transport and lifecycle.
+- Connection state and generations.
+- Request correlation and cancellation.
+- Event processing.
+- Strict JSON validation.
+- Resource limits.
+- Error handling and diagnostics.
+- Reconnection.
+- RxJS integration.
+- Future STOMP support.
+
+The shared validation log remains synchronized between
+both repositories.
+
+L01.7.B is complete.
+
+This entry validates the architecture documentation,
+not the functional runtime implementation.
+
+## 2026-12-16 - L01.6.F - Third CI execution
+
+Status: FAIL.
+
+Source: GitHub Actions job inspection and checkout logs.
+
+| Repository          | Passed | Failed |
+| ------------------- | ------ | ------ |
+| websocket-client    | 0      | 4      |
+| asyncapi-to-angular | 0      | 4      |
+
+All eight jobs failed during repository checkout.
+
+The requested remote refs could not be retrieved.
+
+Dependency installation and development checks were not executed.
+
+Workflow runs:
+
+- [websocket-client](https://github.com/osumionline/websocket-client/actions/runs/49892939467)
+- [asyncapi-to-angular](https://github.com/osumionline/asyncapi-to-angular/actions/runs/49892836573)
+
+The checkout failure remains unresolved.
+
+Successful CI execution remains pending.
+
 ## Pending validation
 
 - Successful execution of the complete initial CI matrix.
