@@ -1,0 +1,279 @@
+# Development Validation Log
+
+## Purpose
+
+This document records actual development validation results.
+
+Planned tests and expected results are not recorded as successful
+executions.
+
+Each entry should identify the development block, relevant repository
+revision, execution environment and observed result where available.
+
+Results reported by the maintainer are distinguished from results
+independently inspected in GitHub Actions.
+
+## Validation statuses
+
+- PASS: The validation completed successfully.
+- FAIL: The validation was executed and failed.
+- PENDING: The required validation has not completed successfully.
+- NOT APPLICABLE: The validation does not apply to the current block.
+
+## 2026-12-16 - L01.2 - Dependency review
+
+Status: PASS.
+
+Source: Maintainer npm registry queries and dependency inspection.
+
+The following development dependency versions were selected:
+
+| Dependency          | Version |
+| ------------------- | ------- |
+| TypeScript          | 6.0.3   |
+| ESLint              | 10.17.0 |
+| typescript-eslint   | 8.76.0  |
+| Prettier            | 3.10.3  |
+| Vitest              | 5.1.2   |
+| Vite                | 8.4.4   |
+| @types/node         | 24.19.5 |
+| @vitest/coverage-v8 | 5.1.2   |
+| RxJS                | 7.8.2   |
+
+RxJS is currently a development dependency of websocket-client.
+Its optional peer dependency configuration will be introduced with
+the public RxJS integration.
+
+The following CLI dependencies were selected:
+
+| Dependency       | Version |
+| ---------------- | ------- |
+| Commander        | 15.1.0  |
+| @asyncapi/parser | 3.6.6   |
+| Ajv              | 8.20.0  |
+| ajv-formats      | 3.0.1   |
+| esbuild          | 0.28.2  |
+
+The npm package names returned E404 during the initial availability check.
+
+The package names have not been reserved by publication.
+
+## 2026-12-16 - L01.6 - websocket-client initialization
+
+Status: PASS.
+
+Source: Maintainer local execution reports and repository inspection.
+
+Repository:
+
+- https://github.com/osumionline/websocket-client
+
+Initialization revision:
+
+- `5c98d4b`
+
+Validation included:
+
+- Dependency installation.
+- Formatting checks.
+- ESLint.
+- Strict TypeScript compilation.
+- Unit tests.
+- Coverage execution.
+- Package build.
+- Local npm package installation.
+- Standalone ESM import.
+- TypeScript 5.9.3 consumer compatibility.
+- Consumer installation without a mandatory RxJS dependency.
+
+Initial setup required explicitly installing `@types/node` and
+`@vitest/coverage-v8`.
+
+The maintainer reported successful execution after these additions.
+
+These checks validate the package foundation, not the future
+WebSocket runtime implementation.
+
+## 2026-12-16 - L01.6 - asyncapi-to-angular initialization
+
+Status: PASS.
+
+Source: Maintainer local execution reports and repository inspection.
+
+Repository:
+
+- https://github.com/osumionline/asyncapi-to-angular
+
+Initialization revision:
+
+- `f52aabf`
+
+Validation included:
+
+- Dependency installation.
+- Formatting checks.
+- ESLint.
+- Strict TypeScript compilation.
+- Unit tests.
+- Coverage execution.
+- Package build.
+- Local npm package installation.
+- CLI version output.
+- CLI help output.
+- CLI argument handling.
+- Runtime dependency imports from an installed tarball.
+
+The maintainer reported the expected results.
+
+These checks validate the CLI foundation, not AsyncAPI contract
+generation.
+
+## 2026-12-16 - L01.6 - CLI dependency resolution
+
+Status: PASS.
+
+Source:
+
+    npm ls ajv ajv-formats --all
+
+Observed dependency resolution:
+
+- CLI Ajv: 8.20.0.
+- CLI ajv-formats: 3.0.1.
+- AsyncAPI parser Ajv: deduplicated to 8.20.0.
+- AsyncAPI parser ajv-formats: 2.1.1.
+- ESLint Ajv: 6.15.0.
+
+Different ajv-formats versions are expected for the current
+dependency requirements.
+
+The Ajv 6 dependency belongs to the ESLint development
+dependency tree.
+
+No dependency override was introduced.
+
+Standalone validator generation and browser CSP compatibility
+remain pending functional validation.
+
+## 2026-12-16 - L01.6.E - Debian environment
+
+Status: PASS.
+
+Source: Maintainer environment inspection and local validation.
+
+Observed environment:
+
+| Component | Version      |
+| --------- | ------------ |
+| Platform  | Linux x86_64 |
+| Node.js   | 26.15.0      |
+| npm       | 12.2.0       |
+| Python    | 3.13.5       |
+| Git       | 2.47.3       |
+
+The maintainer also uses Node.js 24 on Windows.
+
+The declared reference npm version is 12.2.3. The inspected Debian
+environment reported npm 12.2.0.
+
+The maintainer reported the expected package installation and
+execution results.
+
+## 2026-12-16 - L01.6.F - CI configuration
+
+Status: PASS.
+
+Source: GitHub repository inspection.
+
+The same GitHub Actions workflow has been committed to both
+repositories.
+
+| Repository          | Revision |
+| ------------------- | -------- |
+| websocket-client    | ee596e2  |
+| asyncapi-to-angular | 22daf3e  |
+
+Configured validation matrix:
+
+- Ubuntu, Node.js 24.15.0.
+- Ubuntu, Node.js 26.15.0.
+- Windows, Node.js 24.15.0.
+- Windows, Node.js 26.15.0.
+
+Configured npm version: 12.2.3.
+
+Each job includes dependency installation, development checks,
+coverage and package inspection.
+
+This entry validates the presence and configuration of CI only.
+
+## 2026-12-16 - L01.6.F - First CI execution
+
+Status: FAIL.
+
+Source: GitHub Actions jobs and logs.
+
+Observed results:
+
+| Repository          | Passed | Failed |
+| ------------------- | ------ | ------ |
+| websocket-client    | 0      | 4      |
+| asyncapi-to-angular | 0      | 4      |
+
+All eight jobs failed during repository checkout.
+
+The Git error reported that the requested remote ref could not
+be found.
+
+Node.js installation and subsequent package checks were skipped.
+
+No application test failures were observed because the tests
+did not execute.
+
+Workflow runs:
+
+- [websocket-client](https://github.com/osumionline/websocket-client/actions/runs/49880641575)
+- [asyncapi-to-angular](https://github.com/osumionline/asyncapi-to-angular/actions/runs/49880531760)
+
+The underlying checkout failure has not been conclusively
+diagnosed.
+
+## 2026-12-16 - L01.6.F - Remote reference verification
+
+Status: PASS.
+
+Source: Maintainer Git commands and GitHub API inspection.
+
+Commands:
+
+    git rev-parse HEAD
+    git ls-remote origin refs/heads/main
+
+The local HEAD and remote main branch references matched
+for both repositories.
+
+The maintainer agreed to continue development without manually
+rerunning the failed workflows.
+
+CI execution validation remains PENDING and will be checked
+after the next repository update.
+
+## Pending validation
+
+- Successful execution of the complete initial CI matrix.
+- Real WebSocket transport and lifecycle tests.
+- Request correlation and event distribution tests.
+- Strict JSON processing.
+- AsyncAPI contract compatibility.
+- Standalone validator generation.
+- Real Angular 21 and Angular 22 consumers.
+- Real Osumi Framework plugin-websocket integration.
+- STOMP runtime and generator validation.
+- Real Apache ActiveMQ Artemis integration.
+- Adversarial testing.
+- Performance measurements.
+- Final npm package validation.
+- Post-publication smoke tests.
+
+No functional or performance results are claimed for features
+that have not been implemented.
