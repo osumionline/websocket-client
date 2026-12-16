@@ -1,0 +1,66 @@
+{
+  "name": "@osumi/websocket-client",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A lightweight, typed WebSocket client with request correlation, runtime validation and optional RxJS integration.",
+  "license": "MIT",
+  "type": "module",
+  "author": "Osumi",
+  "homepage": "https://github.com/osumionline/websocket-client#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/osumionline/websocket-client.git"
+  },
+  "bugs": {
+    "url": "https://github.com/osumionline/websocket-client/issues"
+  },
+  "keywords": [
+    "websocket",
+    "typescript",
+    "rxjs",
+    "asyncapi",
+    "stomp",
+    "osumi"
+  ],
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "packageManager": "npm@12.2.3",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "10.17.0",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  }
+}

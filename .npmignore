@@ -1,0 +1,10 @@
+src/
+tests/
+scripts/
+benchmarks/
+examples/
+coverage/
+.github/
+.vscode/
+*.tsbuildinfo
+*.tgz
