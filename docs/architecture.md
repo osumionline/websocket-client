@@ -1,0 +1,1270 @@
+# WebSocket Client Architecture
+
+## 1. Purpose
+
+This document defines the architecture of `@osumi/websocket-client`.
+
+It describes the agreed design and intended public behavior. It does
+not imply that the described features have already been implemented.
+
+The implementation is divided into small development blocks according
+to [development-plan.md](development-plan.md).
+
+Shared architecture decisions are recorded in [decisions.md](decisions.md).
+
+## 2. Design objectives
+
+The package provides a reusable, typed and bounded communication runtime.
+
+Its primary objectives are:
+
+- Framework-independent operation.
+- Native WebSocket connectivity.
+- Predictable connection lifecycle management.
+- Safe concurrent request correlation.
+- Runtime message validation.
+- Explicit error handling.
+- Bounded resource usage.
+- Reliable resource cleanup.
+- Optional reactive integration.
+- Support for JSON and STOMP communication profiles.
+
+The package must remain usable without `@osumi/asyncapi-to-angular`.
+
+Application-specific authentication, authorization, state management
+and business operations remain outside its responsibilities.
+
+## 3. Architecture layers
+
+The architecture separates the following responsibilities:
+
+1. Transport abstraction.
+2. Connection lifecycle management.
+3. Protocol-specific message processing.
+4. Requests, responses and events.
+5. Validation and resource protection.
+6. Diagnostics and metrics.
+7. Optional RxJS adapters.
+
+The JSON and STOMP clients reuse common infrastructure where their
+semantics are compatible.
+
+Protocol-specific behavior must not be hidden behind abstractions that
+misrepresent delivery or acknowledgement guarantees.
+
+Shared infrastructure will be extracted when justified by actual
+implementation requirements.
+
+## 4. Public package entry points
+
+The intended public entry points are:
+
+| Entry point                          | Responsibility            |
+| ------------------------------------ | ------------------------- |
+| `@osumi/websocket-client`            | JSON WebSocket runtime    |
+| `@osumi/websocket-client/rxjs`       | JSON runtime RxJS adapter |
+| `@osumi/websocket-client/stomp`      | STOMP runtime             |
+| `@osumi/websocket-client/stomp/rxjs` | STOMP RxJS adapter        |
+
+Entry points are introduced when their implementations become available.
+
+The root entry point must not require RxJS or STOMP dependencies merely
+because the package also supports those features.
+
+The public API may include:
+
+- Client classes.
+- Configuration types.
+- Transport interfaces.
+- Contract descriptors.
+- Validation interfaces.
+- Connection state types.
+- Error classes.
+- Diagnostic and metrics types.
+
+Internal implementation classes are not automatically part of
+the public API.
+
+The exact public exports will be reviewed during implementation.
+
+## 5. Source organization
+
+The following source organization is proposed:
+
+```text
+src/
+├── index.ts
+├── core/
+├── transport/
+├── client/
+├── connection/
+├── protocol/
+├── contracts/
+├── requests/
+├── events/
+├── validation/
+├── errors/
+├── diagnostics/
+├── rxjs/
+└── stomp/
+```
+
+Directories are introduced as their responsibilities are implemented.
+
+Do not create empty directories or placeholder classes merely to
+match this proposed structure.
+
+The final internal organization may evolve without changing the
+public package entry points.
+
+## 6. Transport abstraction
+
+The runtime uses a replaceable WebSocket transport factory.
+
+The default implementation uses the native WebSocket API available
+in the execution environment.
+
+The transport abstraction exposes only the capabilities required by
+the client, including:
+
+- Opening a connection.
+- Sending messages.
+- Closing a connection.
+- Observing open, message, error and close notifications.
+- Inspecting transport readiness.
+- Inspecting buffered outgoing bytes.
+
+The abstraction must not depend on Angular or RxJS.
+
+A replacement transport can be supplied for testing or compatible
+custom environments.
+
+The default transport must not require Node.js-specific modules.
+
+Tests use predictable fake transports instead of depending on
+a real network connection.
+
+The transport abstraction must allow tests to simulate:
+
+- Successful connections.
+- Connection failures.
+- Delayed open notifications.
+- Incoming messages.
+- Send failures.
+- Delayed closing.
+- Abnormal disconnection.
+- Buffered outgoing data.
+- Callbacks from obsolete transports.
+
+## 7. JSON WebSocket client
+
+The primary JSON client is named `WebSocketClient`.
+
+A client instance manages one logical WebSocket connection.
+
+The intended lifecycle operations are:
+
+- `connect()`.
+- `disconnect()`.
+- `reconnect()`.
+- `dispose()`.
+
+They return promises representing completion of their respective
+lifecycle operations.
+
+The constructor must not open a connection.
+
+Creating a client, registering an event listener or subscribing to
+an observable must not implicitly create a physical WebSocket.
+
+A consumer explicitly controls the client lifecycle.
+
+Multiple application components may reuse the same client.
+
+A client does not maintain a global connection registry.
+
+## 8. Configuration
+
+Configuration is supplied when constructing the client.
+
+Configuration may include:
+
+- A static WebSocket URL.
+- An asynchronous URL provider.
+- WebSocket subprotocols.
+- A transport factory.
+- A communication protocol implementation.
+- A message codec.
+- A contract descriptor.
+- Connection and closing timeouts.
+- Request timeout defaults.
+- Resource limits.
+- Reconnection policy.
+- Diagnostic configuration.
+- Runtime message immutability policy.
+
+Validate configuration before opening a connection.
+
+Defensively copy mutable configuration structures when necessary.
+
+A consumer must not be able to accidentally change internal client
+configuration by modifying previously supplied configuration objects.
+
+Do not log configuration values containing URLs, connection
+credentials or other potentially sensitive information.
+
+## 9. Connection URL providers
+
+The WebSocket URL can be supplied directly or resolved for each
+connection attempt.
+
+An asynchronous URL provider receives an abort signal associated
+with that attempt.
+
+The connection timeout includes URL resolution.
+
+A provider result belonging to an obsolete attempt must be ignored.
+
+Cancellation of the provider is cooperative. A provider that ignores
+its abort signal must not be able to modify the current connection
+after cancellation.
+
+A URL provider must not introduce application-specific authentication
+requirements into the runtime.
+
+Consumers are responsible for obtaining fresh credentials when
+required.
+
+## 10. Connection states
+
+The initial public connection states are:
+
+| State        | Meaning                          |
+| ------------ | -------------------------------- |
+| disconnected | No active logical connection     |
+| connecting   | A connection attempt is active   |
+| connected    | The client protocol is ready     |
+| closing      | A connection is being closed     |
+| reconnecting | A reconnect sequence is active   |
+| disposed     | The client is permanently closed |
+
+For the JSON client, protocol readiness initially corresponds to
+a successfully opened WebSocket transport.
+
+For the future STOMP client, WebSocket opening is not sufficient
+to establish protocol readiness. The broker handshake must complete.
+
+Application-level authentication readiness is independent of the
+client connection state.
+
+The client does not expose an application-specific authenticated state.
+
+## 11. Connection snapshots
+
+The client exposes a read-only snapshot of its connection state.
+
+The intended snapshot information includes:
+
+- Current connection state.
+- Whether the connection is ready.
+- Connection establishment timestamp.
+- Reconnection attempt number.
+- Number of pending requests.
+- Buffered outgoing bytes.
+- Last known close code.
+- Next scheduled reconnection timestamp, when available.
+
+Snapshots must not contain credentials, URLs, request payloads
+or arbitrary transport error objects.
+
+Snapshot access must not create listeners or new connections.
+
+State listeners receive the current snapshot when subscribing
+and subsequent state changes.
+
+Listeners must not be able to mutate internal client state.
+
+Avoid emitting redundant snapshots unnecessarily.
+
+## 12. Lifecycle rules
+
+### 12.1. Connect
+
+Calling `connect()` while disconnected starts a connection attempt.
+
+Concurrent calls during the same connection attempt reuse that attempt.
+
+Calling `connect()` while already connected does not open a second
+connection.
+
+A failed connection attempt rejects the corresponding promise.
+
+A connection attempt must settle within the configured timeout,
+subject to the execution environment's scheduling limitations.
+
+### 12.2. Disconnect
+
+Calling `disconnect()` cancels active connection attempts and
+scheduled automatic reconnection.
+
+Pending requests are settled according to their delivery state.
+
+Application-managed event and state listeners remain registered.
+
+Closing an already disconnected client is safe.
+
+### 12.3. Reconnect
+
+Calling `reconnect()` intentionally replaces the logical connection.
+
+Pending requests from the previous connection are not transferred
+or replayed.
+
+An explicit reconnect obtains a new URL from the configured provider
+when applicable.
+
+Lifecycle operations must be coordinated so that conflicting calls
+do not create multiple active logical connections.
+
+### 12.4. Dispose
+
+Disposal is terminal.
+
+It cancels connection attempts, reconnection timers, pending requests
+and internal listeners.
+
+It releases client-owned resources.
+
+Repeated disposal is safe.
+
+A disposed client must not establish a new connection.
+
+The final disposed state is available to state observers before
+their streams are completed or their listeners removed.
+
+## 13. Connection generations
+
+Each new connection attempt receives a distinct internal generation.
+
+All transport callbacks, asynchronous provider results, pending
+requests and connection timers are associated with their generation.
+
+A callback from an obsolete generation must not:
+
+- Change the current connection state.
+- Resolve a current request.
+- Deliver an application event.
+- Start an unexpected reconnect sequence.
+- Replace the active transport.
+- Modify current connection metrics incorrectly.
+
+Invalidate the generation before releasing obsolete resources.
+
+Detach listeners from the obsolete transport.
+
+Native WebSocket APIs do not expose a portable force-termination
+operation.
+
+After a closing timeout, a previous physical transport may still
+be completing its closing handshake. It must remain logically
+inactive and isolated from the current client.
+
+Do not promise that native transports can always be physically
+terminated immediately.
+
+## 14. Default limits and timeouts
+
+The initial defaults are:
+
+| Configuration                   | Default  |
+| ------------------------------- | -------- |
+| Connection timeout              | 10000 ms |
+| Closing timeout                 | 5000 ms  |
+| Request timeout                 | 10000 ms |
+| Maximum pending requests        | 32       |
+| Maximum incoming message bytes  | 65536    |
+| Maximum outgoing message bytes  | 65536    |
+| Maximum buffered outgoing bytes | 262144   |
+| Maximum JSON depth              | 64       |
+| Maximum JSON value nodes        | 32768    |
+| Maximum listeners per event     | 64       |
+| Maximum total event listeners   | 1024     |
+
+All applicable limits must be validated and documented.
+
+Message size limits represent UTF-8 encoded application message bytes,
+not JavaScript string length or WebSocket frame size.
+
+JSON depth and node counting must have precise, tested definitions.
+
+The same numeric depth setting does not necessarily imply identical
+semantics to PHP `json_decode()`.
+
+Browser message limits are application-level protections. They do
+not prevent the browser from receiving or allocating a message
+before delivering it to the application.
+
+Do not describe configured limits as guarantees of absolute memory
+usage or network backpressure.
+
+## 15. Protocol and codec separation
+
+The JSON runtime does not assume that every WebSocket server uses
+the same application message format.
+
+A protocol implementation defines the supported application message
+structure and behavior.
+
+A codec defines message encoding and decoding.
+
+The protocol is responsible for:
+
+- Creating request envelopes.
+- Creating notification envelopes.
+- Classifying responses.
+- Classifying events.
+- Classifying remote errors.
+- Extracting correlation identifiers.
+- Extracting operation and event discriminators.
+- Interpreting protocol and event versions.
+- Selecting the appropriate validation contract.
+
+The transport is not responsible for any of these application-level
+operations.
+
+The default JSON codec supports text messages.
+
+Binary messages are outside the initial JSON profile unless explicitly
+supported by a future codec.
+
+Protocol implementations and codecs must respect the client's
+resource and validation limits.
+
+## 16. Contract descriptors
+
+The runtime uses typed descriptors rather than interpreting an
+AsyncAPI document in the browser.
+
+The intended descriptor families are:
+
+- `ContractDescriptor`.
+- `RequestDescriptor<TRequest, TResponse>`.
+- `NotificationDescriptor<TPayload>`.
+- `EventDescriptor<TPayload>`.
+
+Descriptors describe message identity, encoding, expected responses
+and applicable validators.
+
+A contract descriptor identifies the supported operations and events.
+
+The registered contract is fixed for the lifetime of a client instance.
+
+Do not allow uncontrolled dynamic registration to bypass resource
+limits or contract checks.
+
+Descriptors may be written manually or generated by
+`@osumi/asyncapi-to-angular`.
+
+The runtime does not depend on the AsyncAPI parser.
+
+The exact TypeScript interfaces will be finalized in the corresponding
+implementation blocks.
+
+## 17. Request execution
+
+Requests use a promise-based API in the framework-independent client.
+
+A request provides:
+
+- A registered request descriptor.
+- Typed public operation parameters.
+- Optional request-specific timeout.
+- Optional abort signal.
+
+The runtime adds required protocol metadata.
+
+The consumer does not manually populate reserved correlation fields.
+
+A request must not be sent when:
+
+- The client is not connected.
+- The client is disposed.
+- Its abort signal is already aborted.
+- The request exceeds configured limits.
+- The outgoing buffer limit would be exceeded.
+- Its payload fails validation.
+- Its descriptor is not supported by the registered contract.
+
+Such failures must be distinguished from errors occurring after
+a transport send has been attempted.
+
+## 18. Correlation identifiers
+
+Generate correlation identifiers internally.
+
+The default identifier generator uses cryptographically secure
+UUID version 4 generation where available.
+
+Do not use `Math.random()` as a fallback for identifier generation.
+
+A replaceable identifier generator is available for controlled tests.
+
+An identifier must never overwrite an existing pending request.
+
+The runtime must not deliberately reuse identifiers.
+
+Late replies must not settle an unrelated request.
+
+Cryptographically generated UUIDs provide probabilistic uniqueness.
+Do not claim mathematically guaranteed lifetime uniqueness.
+
+The implementation must define duplicate handling and any bounded
+identifier-retention strategy during L03 without introducing an
+unbounded history of completed requests.
+
+## 19. Pending request management
+
+Pending requests are indexed by correlation identifier.
+
+A pending request includes the information required to identify:
+
+- The request.
+- Its connection generation.
+- The expected response descriptor.
+- Its timeout deadline.
+- Its delivery state.
+- Its completion callbacks.
+- Its cancellation listener.
+- Its timeout resource.
+
+Register a pending request before calling the transport send operation.
+
+This prevents a fast or synchronous test transport response from
+arriving before the request can be correlated.
+
+Never associate a response solely by arrival order.
+
+A response must match the pending request identifier, expected
+operation, supported protocol version and current generation.
+
+Validate the expected response contract before resolving the request.
+
+## 20. Pending request settlement
+
+All pending request completion paths share a consistent cleanup
+mechanism.
+
+A request can be completed only once.
+
+Before invoking completion callbacks:
+
+1. Remove the pending request from its registry.
+2. Clear the associated timeout.
+3. Remove its abort listener.
+4. Update internal counters.
+5. Settle the request promise.
+
+Consider reentrant callbacks when implementing cleanup.
+
+A completed request must not remain reachable through internal
+timers or listener registries.
+
+Late replies are ignored or reported through sanitized diagnostics.
+
+A reply with an unknown correlation identifier must not resolve
+another request.
+
+## 21. Delivery state
+
+Errors affecting requests distinguish at least:
+
+- `not-sent`.
+- `possibly-sent`.
+
+The `not-sent` state identifies requests that were rejected before
+a send attempt reached the transport.
+
+The `possibly-sent` state identifies requests whose operation may
+have reached the remote system.
+
+A transport send exception is classified conservatively when the
+transport cannot guarantee that no data was accepted.
+
+A successful native WebSocket `send()` call is not a remote receipt.
+
+Cancellation, timeouts and connection loss do not imply that the
+remote operation was rolled back.
+
+The runtime must not automatically retry possibly-sent operations.
+
+## 22. Timeouts
+
+A request timeout is configurable per client and per request.
+
+Use a monotonic time source for measuring elapsed time.
+
+A replaceable clock and timer implementation may be used for
+deterministic testing.
+
+The runtime must account for delayed timer callbacks, including
+browser background scheduling.
+
+An incoming response must not be accepted after its request deadline
+merely because the timeout callback has not yet been executed.
+
+Timeouts settle pending requests and release their resources.
+
+## 23. Local cancellation
+
+Requests accept an optional `AbortSignal`.
+
+An already aborted signal prevents request execution.
+
+Cancellation before sending produces a known local failure.
+
+Cancellation after sending produces a potentially unknown
+remote operation outcome.
+
+Cancellation removes the request from the pending registry.
+
+It does not implicitly send a remote cancellation message.
+
+If an application defines remote cancellation, the operation must
+be explicitly described and invoked through its own contract.
+
+## 24. Notifications
+
+A notification sends an operation that does not require an
+application-level reply.
+
+The runtime validates and sends the notification without creating
+a pending request.
+
+The notification API reports local sending failures.
+
+Successful local sending does not guarantee delivery, processing
+or acknowledgement.
+
+Servers may still produce protocol-level or uncorrelated errors.
+
+Whether an Osumi Framework component can operate without producing
+a reply must be verified against the real plugin during L08.
+
+Do not claim server-side notification behavior before that validation.
+
+## 25. Event handling
+
+Incoming events are classified and validated using registered
+event descriptors.
+
+The framework-independent API supports event listener registration
+and returns an idempotent unsubscribe function.
+
+Registering a local listener does not implicitly create a server-side
+subscription or a new connection.
+
+An event is validated once before being distributed to its listeners.
+
+Event listeners are notified in registration order.
+
+Listener failures must not prevent unrelated listeners from
+receiving valid events.
+
+Handle synchronous exceptions and asynchronous listener rejections
+without creating recursive diagnostic failures.
+
+Specify listener removal and registration behavior during event
+dispatch and test reentrant cases.
+
+Local event listeners remain registered after disconnection.
+
+Events do not have an implicit replay buffer.
+
+Application-level event deduplication, ordering and reconciliation
+remain responsibilities of the consumer.
+
+## 26. Message validation
+
+Treat decoded network messages as unknown data.
+
+TypeScript interfaces are not runtime validators.
+
+Validators return a discriminated result representing either:
+
+- A valid typed value.
+- Validation issues.
+
+Validation must not modify the incoming message.
+
+Do not perform:
+
+- Implicit type coercion.
+- Silent default insertion.
+- Silent property removal.
+- Automatic string-to-number conversion.
+- Automatic conversion of exact decimal values to floating point.
+
+Validate complete outgoing envelopes as well as incoming messages.
+
+Do not freeze or otherwise mutate objects owned by the request caller.
+
+Incoming validated values are intended to be deeply immutable
+by default.
+
+Expose deep read-only types and evaluate the runtime cost of
+recursive freezing during performance validation.
+
+The immutability policy may be configured where appropriate.
+
+## 27. Strict JSON processing
+
+Strict JSON processing must inspect the original message before
+information is lost through normal JavaScript decoding.
+
+The processing pipeline addresses:
+
+- Maximum UTF-8 message size.
+- Valid JSON syntax.
+- Duplicate decoded property names.
+- Maximum nesting depth.
+- Maximum number of value nodes.
+- Numeric representation safety.
+- Protocol envelope validation.
+- Contract validation.
+
+Duplicate properties must be rejected even when equivalent names
+are represented using different JSON escape sequences.
+
+A `JSON.parse()` reviver cannot recover duplicate names that have
+already been discarded by the parser.
+
+Avoid unsafe object construction and prototype mutation.
+
+Reject numeric values outside the supported representation policy
+before silent precision loss can affect validation.
+
+Ordinary non-integer numeric values use JavaScript number semantics
+where allowed by the contract.
+
+Exact BIGINT and DECIMAL values are transported as strings when
+required by the schema.
+
+The exact raw parsing implementation and numeric policy are
+validated during L04.
+
+No absolute CPU or memory bound is implied by these controls.
+
+## 28. Osumi JSON communication profile
+
+The Osumi profile supports the application request envelope
+accepted by Osumi Framework plugin-websocket.
+
+Example request:
+
+```json
+{
+  "action": "example.read",
+  "data": {
+    "protocolVersion": 1,
+    "requestId": "c127ef99-7c91-4ad7-8fd8-3282e364fd41",
+    "id": "123"
+  }
+}
+```
+
+The `data` property is a JSON object.
+
+An empty parameter object is not represented as a JSON array.
+
+The request correlation path is:
+
+    /data/requestId
+
+For the versioned application response envelope used by Void
+Universe, the response correlation path is:
+
+    /meta/requestId
+
+Example application response:
+
+```json
+{
+  "type": "response",
+  "protocolVersion": 1,
+  "action": "example.read",
+  "data": {
+    "id": "123",
+    "name": "Example"
+  },
+  "meta": {
+    "requestId": "c127ef99-7c91-4ad7-8fd8-3282e364fd41"
+  }
+}
+```
+
+Application responses use the contract-defined success or error
+representation.
+
+For this versioned profile, a response contains `data` or `error`,
+but not both.
+
+Incoming responses must match the expected action and version.
+
+Application event discriminators and schema versions are validated
+according to their registered descriptors.
+
+Additional envelope metadata is determined by the application
+contract.
+
+The profile does not hardcode any Void Universe operations or
+business event definitions.
+
+The schema and protocol metadata remain configurable to support
+other compatible applications.
+
+## 29. Osumi native dispatcher errors
+
+Plugin-websocket 2.1.0 supports configurable extraction of request
+correlation identifiers for native dispatcher errors.
+
+When configured with the `data.requestId` extraction path, a native
+correlated error may be represented as:
+
+```json
+{
+  "status": "error",
+  "error": "unknown_action",
+  "meta": {
+    "requestId": "c127ef99-7c91-4ad7-8fd8-3282e364fd41"
+  }
+}
+```
+
+The plugin does not automatically add the application action,
+protocol version or successful response metadata to native errors.
+
+Native errors require a separate validation and normalization path.
+
+A valid native error carrying a known correlation identifier
+rejects the corresponding pending request.
+
+Do not require application response fields that are absent from
+the native error contract.
+
+An error carrying a valid but unknown correlation identifier is
+reported without assigning it to another pending request.
+
+A native error may also be uncorrelated:
+
+```json
+{
+  "status": "error",
+  "error": "invalid_json"
+}
+```
+
+The initial conservative Osumi profile policy for a recognized
+uncorrelated native error is to reject the outstanding requests
+associated with the current connection generation as having
+unknown operation outcomes.
+
+This behavior does not imply that the error belongs to every
+pending request.
+
+Do not attach an invented request identifier to the original error.
+
+Expose the original uncorrelated nature through sanitized
+diagnostics and typed errors.
+
+Other protocol implementations may explicitly choose a policy
+that reports the error and allows pending requests to time out.
+
+The runtime does not automatically replay affected operations.
+
+Application-specific recovery remains the responsibility of
+the consumer.
+
+## 30. Error hierarchy
+
+Use a common `WebSocketClientError` base class.
+
+The intended error categories include:
+
+- Configuration errors.
+- Connection errors.
+- Transport errors.
+- Protocol errors.
+- Validation errors.
+- Remote errors.
+- Timeout errors.
+- Cancellation errors.
+- Capacity errors.
+
+Errors expose stable machine-readable codes.
+
+Initial error codes include:
+
+| Code                     | Meaning                            |
+| ------------------------ | ---------------------------------- |
+| INVALID_CONFIGURATION    | Invalid client configuration       |
+| CLIENT_DISPOSED          | Permanently disposed client        |
+| NOT_CONNECTED            | No ready connection                |
+| CONNECTION_TIMEOUT       | Connection deadline exceeded       |
+| CONNECTION_LOST          | Connection interrupted             |
+| TRANSPORT_SEND_FAILED    | Transport send failure             |
+| REQUEST_TIMEOUT          | Request deadline exceeded          |
+| REQUEST_CANCELLED        | Locally cancelled request          |
+| MAX_PENDING_REQUESTS     | Pending request capacity exceeded  |
+| OUTGOING_BUFFER_LIMIT    | Outgoing buffer limit exceeded     |
+| MESSAGE_SIZE_LIMIT       | Message byte limit exceeded        |
+| INVALID_JSON             | Invalid JSON message               |
+| DUPLICATE_JSON_KEY       | Duplicate property name            |
+| SCHEMA_VALIDATION_FAILED | Message contract validation failed |
+| UNEXPECTED_RESPONSE      | Unexpected correlated response     |
+| REMOTE_ERROR             | Remote application or native error |
+
+The final error code set is refined and tested during implementation.
+
+Remote application error codes remain separate from runtime
+error codes.
+
+Remote error details may be exposed to the consumer only through
+explicitly validated contract-defined structures.
+
+Do not copy arbitrary remote error messages, raw payloads or
+sensitive transport information into diagnostic output.
+
+## 31. Automatic reconnection
+
+Automatic reconnection is disabled by default.
+
+When enabled, the initial reconnection defaults are:
+
+| Configuration              | Default  |
+| -------------------------- | -------- |
+| Initial delay              | 1000 ms  |
+| Backoff multiplier         | 2        |
+| Maximum delay              | 30000 ms |
+| Jitter ratio               | 0.2      |
+| Maximum reconnect attempts | 10       |
+| Stable connection duration | 30000 ms |
+
+Backoff uses exponential growth with bounded jitter.
+
+The final delay must remain within the configured maximum.
+
+A replaceable randomness source supports deterministic
+reconnection tests.
+
+Do not reuse insecure jitter randomness for correlation
+identifier generation.
+
+Reset the reconnect attempt counter after the configured stable
+connection duration, not merely after a brief successful opening.
+
+The initial connection attempt normally resolves or rejects
+independently of automatic recovery from an established connection.
+
+Reconnect behavior is configurable according to failure
+classification.
+
+Do not automatically reconnect after an explicit disconnect
+or disposal.
+
+Do not automatically retry normal, authentication-related or
+protocol-incompatibility closures unless explicitly configured
+and appropriate.
+
+Do not treat every close code as transient.
+
+Only one automatic reconnect sequence may be active at a time.
+
+## 32. Network availability and heartbeats
+
+Browser online and offline notifications may be used as auxiliary
+information.
+
+They do not prove that the configured server is reachable.
+
+Do not require browser visibility changes to create new connections.
+
+The native browser WebSocket API does not expose application
+control of WebSocket ping and pong frames.
+
+Optional JSON application-level heartbeat support must use an
+explicitly configured contract operation.
+
+Do not invent a heartbeat action for an arbitrary server.
+
+STOMP heartbeat negotiation is protocol-specific and will be
+implemented separately.
+
+## 33. Diagnostics
+
+The runtime exposes optional sanitized diagnostic notifications.
+
+Diagnostic levels include:
+
+- Debug.
+- Info.
+- Warning.
+- Error.
+
+The default diagnostic threshold is warning.
+
+Diagnostics must not write directly to the console.
+
+Consumers may register a diagnostic handler or another compatible
+integration.
+
+Never include:
+
+- Connection credentials.
+- Authentication tokens.
+- Full connection URLs.
+- Raw request or response payloads.
+- Arbitrary remote error objects.
+- Unvalidated sensitive exception details.
+
+Diagnostic handler failures must not cause recursive
+diagnostic notifications.
+
+Diagnostic events are distinct from request promise rejection.
+
+## 34. Metrics
+
+Expose lightweight, bounded client metrics.
+
+The initial metrics include:
+
+- Current pending requests.
+- Peak pending requests.
+- Requests started.
+- Requests completed.
+- Requests failed.
+- Requests timed out.
+- Requests cancelled.
+- Messages sent.
+- Messages received.
+- Application bytes sent.
+- Application bytes received.
+- Invalid messages.
+- Unmatched responses.
+- Reconnection attempts.
+
+Metric definitions must distinguish application bytes from actual
+WebSocket frame or network traffic bytes.
+
+Metrics must not retain message history or sensitive payloads.
+
+Reading metrics must not alter connection behavior.
+
+Counter reset and lifetime semantics will be explicitly defined
+during implementation.
+
+## 35. RxJS integration
+
+RxJS integration is supplied through a separate package entry point.
+
+The intended adapter is named `RxWebSocketClient`.
+
+It wraps and delegates to a framework-independent client.
+
+The adapter does not maintain an independent physical connection.
+
+Connection lifecycle methods retain their promise-based behavior.
+
+Reactive APIs are provided for state, requests, events and
+diagnostic notifications.
+
+RxJS remains optional for consumers using only the core runtime.
+
+## 36. Reactive requests
+
+Request observables are cold.
+
+Each subscription represents a new request execution.
+
+The subscription receives its own local abort controller.
+
+Unsubscribing cancels only the local request represented by that
+subscription.
+
+An external abort signal must be combined with subscription
+cancellation without leaking listeners.
+
+Unsubscribing from a request does not disconnect the client.
+
+Repeated subscription or RxJS retry operators may execute another
+operation on the server.
+
+Do not imply that observable sharing provides exactly-once
+delivery or server-side idempotency.
+
+Generated Angular services use these semantics.
+
+## 37. Reactive events
+
+Event observables are shared, hot streams.
+
+Multiple subscribers to the same event descriptor reuse the
+corresponding local listener.
+
+The adapter registers a core listener when the first subscriber
+requires it.
+
+It removes the listener when the last subscriber unsubscribes.
+
+A stream cache is bounded by the registered contract.
+
+Do not create an unbounded cache using arbitrary event names.
+
+Event streams do not replay previous business events to new
+subscribers.
+
+Subscription does not implicitly create a remote subscription
+or physical connection.
+
+## 38. Reactive state and diagnostics
+
+The state observable provides the current state synchronously
+when subscribed to.
+
+It subsequently emits state changes.
+
+A connected-state observable exposes distinct readiness changes.
+
+This behavior supports Angular consumers requiring an immediate
+initial signal value.
+
+Diagnostic and general error streams expose notifications as values.
+
+Recoverable errors must not terminate persistent state or
+diagnostic streams.
+
+Persistent streams survive ordinary disconnection and reconnection.
+
+They complete when their owning adapter or client is disposed,
+as appropriate.
+
+## 39. Reactive disposal and limits
+
+The adapter exposes two distinct disposal responsibilities:
+
+- Disposing the adapter and its own resources.
+- Disposing the adapter together with the underlying client.
+
+The intended API provides `disposeAdapter()` for adapter-only
+cleanup and `dispose()` for client ownership cleanup.
+
+Disposing an adapter must not destroy an independently owned
+client through adapter-only cleanup.
+
+The initial reactive subscription limits are:
+
+| Configuration                  | Default |
+| ------------------------------ | ------- |
+| Maximum subscribers per stream | 256     |
+| Maximum total subscribers      | 4096    |
+
+Subscriber accounting includes applicable persistent and
+request subscriptions.
+
+All counters and internal listeners must be released when
+subscriptions terminate.
+
+Test reentrant subscription, unsubscription and disposal.
+
+## 40. Application authentication boundary
+
+The runtime is responsible for establishing protocol-ready
+connections.
+
+It does not establish an application-specific authenticated
+session.
+
+For example, Void Universe obtains a fresh ticket through REST,
+opens its WebSocket and explicitly invokes an application-defined
+authentication operation.
+
+The application then performs the required REST confirmation,
+state recovery and subscription rebuilding.
+
+This workflow is outside the runtime.
+
+Do not embed its operation names, ticket formats or state
+transitions in the generic client.
+
+The runtime must not automatically reuse credentials from an
+obsolete connection.
+
+## 41. STOMP architecture
+
+The future STOMP runtime is intended to expose a separate
+`StompClient`.
+
+It reuses transport and lifecycle components where appropriate.
+
+It must respect protocol-specific semantics for:
+
+- Broker connection negotiation.
+- Runtime connection headers.
+- Destination publishing.
+- Destination subscriptions.
+- Subscription identifiers.
+- Unsubscription.
+- Heartbeats.
+- Receipts.
+- Acknowledgement modes.
+- Negative acknowledgements.
+- Broker errors.
+- Reconnection.
+
+A WebSocket open notification does not imply a successfully
+connected STOMP session.
+
+A receipt acknowledges a protocol operation according to STOMP
+semantics. It is not a business request-response correlation.
+
+Broker acknowledgements must not be automatically abstracted
+as JSON request completion.
+
+Subscription sharing requires an explicit policy that respects
+destination and acknowledgement configuration.
+
+The choice between implementing STOMP protocol processing and
+reusing a maintained implementation remains deferred to L09.
+
+The corresponding reactive adapter is also introduced during
+the STOMP implementation blocks.
+
+## 42. Implementation allocation
+
+| Block | Runtime responsibilities                       |
+| ----- | ---------------------------------------------- |
+| L02   | Transport, configuration, lifecycle and states |
+| L03   | Requests, correlation, cancellation and errors |
+| L04   | Events, validation, reconnection and RxJS      |
+| L08   | Real Osumi Framework integration               |
+| L09   | STOMP runtime                                  |
+| L11   | Real Artemis integration                       |
+| L12   | Adversarial testing and performance            |
+| L13   | Public documentation and package preparation   |
+| L14   | Publication and smoke tests                    |
+
+The architecture is implemented incrementally.
+
+Do not introduce a premature generic framework for features that
+have not yet been implemented or verified.
+
+## 43. References
+
+- [Development plan](development-plan.md)
+- [Shared architecture decisions](decisions.md)
+- [Validation log](validation-log.md)
+- [AsyncAPI to Angular](https://github.com/osumionline/asyncapi-to-angular)
+- [Osumi WebSocket plugin 2.1.0](https://github.com/osumionline/plugin-websocket/tree/v2.1.0)
+- [Osumi WebSocket message format](https://github.com/osumionline/plugin-websocket/blob/v2.1.0/docs/message-format.md)
+- [Void Universe message protocol](https://github.com/igorosabel/Void/blob/main/docs/technical/realtime/02-message-protocol.md)
+- [Void Universe authentication](https://github.com/igorosabel/Void/blob/main/docs/technical/realtime/03-authentication.md)
+- [STOMP 1.2 specification](https://stomp.github.io/stomp-specification-1.2.html)

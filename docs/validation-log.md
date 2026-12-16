@@ -258,6 +258,58 @@ rerunning the failed workflows.
 CI execution validation remains PENDING and will be checked
 after the next repository update.
 
+## 2026-12-16 - L01.7.A - Shared documentation
+
+Status: PASS.
+
+Source: GitHub repository inspection.
+
+| Repository          | Revision |
+| ------------------- | -------- |
+| websocket-client    | 5541190  |
+| asyncapi-to-angular | 36ed68c  |
+
+The following documents were reviewed:
+
+- `docs/development-plan.md`.
+- `docs/decisions.md`.
+- `docs/validation-log.md`.
+
+The corresponding document blob hashes match between both
+repositories.
+
+L01.7.A is complete.
+
+## 2026-12-16 - L01.6.F - Second CI execution
+
+Status: FAIL.
+
+Source: GitHub Actions job inspection and checkout logs.
+
+| Repository          | Passed | Failed |
+| ------------------- | ------ | ------ |
+| websocket-client    | 0      | 4      |
+| asyncapi-to-angular | 0      | 4      |
+
+All eight jobs failed during repository checkout again.
+
+The Git error reported that the requested remote ref could not
+be found.
+
+Dependency installation and development checks were not executed.
+
+Workflow runs:
+
+- [websocket-client](https://github.com/osumionline/websocket-client/actions/runs/49885969605)
+- [asyncapi-to-angular](https://github.com/osumionline/asyncapi-to-angular/actions/runs/49886035705)
+
+The underlying checkout failure remains unresolved.
+
+The maintainer agreed to continue development without blocking
+the documentation phase.
+
+Successful CI execution remains pending.
+
 ## Pending validation
 
 - Successful execution of the complete initial CI matrix.
