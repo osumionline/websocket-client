@@ -431,6 +431,49 @@ The checkout issue remains unresolved.
 
 Successful CI execution remains pending.
 
+## 2026-12-17 - L01.7.D - Development foundations closure
+
+Status: PASS.
+
+Source: GitHub repository inspection.
+
+| Repository          | Revision |
+| ------------------- | -------- |
+| websocket-client    | 8e79fcd  |
+| asyncapi-to-angular | 81947fd  |
+
+Both repositories contain the complete development
+documentation.
+
+The seven shared documents have matching blob hashes.
+Each repository retains its own architecture document.
+
+Both README files link to the development documentation.
+
+L01 architecture, design and documentation are complete.
+
+The next development block is L02.
+
+## 2026-12-17 - L01.6.F - Fifth CI execution
+
+Status: FAIL.
+
+Source: GitHub Actions job inspection and checkout logs.
+
+All eight jobs failed during repository checkout.
+
+Development checks were not executed.
+
+Workflow runs:
+
+- [websocket-client](https://github.com/osumionline/websocket-client/actions/runs/49991692604)
+- [asyncapi-to-angular](https://github.com/osumionline/asyncapi-to-angular/actions/runs/49991772527)
+
+Infrastructure validation remains pending.
+
+This does not prevent the agreed continuation of local
+functional development.
+
 ## Pending validation
 
 - Successful execution of the complete initial CI matrix.

@@ -49,28 +49,24 @@ proposing implementation changes.
 
 ## 3. Current milestone
 
-Documentation baseline: L01.7.D.
+L01 architecture, design and documentation were completed
+and reviewed on 2026-12-17.
 
-The repositories have been initialized at version 0.1.0.
+Both repositories are initialized at version 0.1.0.
 
-L01.1 through L01.5 established the project foundations.
+The complete development documentation is available in
+both repositories.
 
-L01.6 established the package infrastructure and initial
-development tools.
+The next implementation block is L02.1.
 
-L01.7 consolidates the shared decisions, package-specific
-architectures, compatibility strategy, testing strategy
-and pending work.
+Successful cross-platform CI execution remains outstanding
+because of repeated repository checkout failures.
 
-The next implementation block is L02.
-
-The final L01 documentation commit must be reviewed in
-both repositories before recording documentation closure.
-
-Successful cross-platform CI execution remains outstanding.
-
-This does not prevent the agreed continuation of local
+This infrastructure issue must be revisited during early
 functional development.
+
+Local implementation may continue according to the agreed
+maintainer decision.
 
 ## 4. Current implementation state
 
