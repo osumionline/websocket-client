@@ -1,0 +1,272 @@
+# Development Continuity Guide
+
+## 1. Project context
+
+These two independent Osumi packages are developed together:
+
+- https://github.com/osumionline/websocket-client
+- https://github.com/osumionline/asyncapi-to-angular
+
+They are reusable libraries originating from the technical
+requirements of Void Universe.
+
+Their business behavior must remain independent of that game.
+
+The initial stable release scope includes:
+
+- JSON over WebSocket.
+- STOMP over WebSocket.
+- Optional RxJS integration.
+- AsyncAPI-based generation for Angular 21 and Angular 22.
+
+The STOMP requirement also supports future use in applications
+communicating with compatible message brokers such as Artemis.
+
+## 2. Documentation reading order
+
+When resuming development, read the current files in both
+repositories in this order:
+
+1. `docs/continuity.md`.
+2. `docs/development-plan.md`.
+3. `docs/decisions.md`.
+4. `docs/architecture.md`.
+5. `docs/compatibility.md`.
+6. `docs/testing.md`.
+7. `docs/pending.md`.
+8. `docs/validation-log.md`.
+
+The architecture file is specific to each repository.
+
+The shared documents are initially synchronized between
+both repositories.
+
+Do not rely on outdated conversation summaries when the
+published repository documentation is available.
+
+Review the actual source code and latest commits before
+proposing implementation changes.
+
+## 3. Current milestone
+
+Documentation baseline: L01.7.D.
+
+The repositories have been initialized at version 0.1.0.
+
+L01.1 through L01.5 established the project foundations.
+
+L01.6 established the package infrastructure and initial
+development tools.
+
+L01.7 consolidates the shared decisions, package-specific
+architectures, compatibility strategy, testing strategy
+and pending work.
+
+The next implementation block is L02.
+
+The final L01 documentation commit must be reviewed in
+both repositories before recording documentation closure.
+
+Successful cross-platform CI execution remains outstanding.
+
+This does not prevent the agreed continuation of local
+functional development.
+
+## 4. Current implementation state
+
+### websocket-client
+
+The package contains the initial development infrastructure,
+public entry point and package foundation tests.
+
+The native transport abstraction, connection lifecycle,
+request correlation, event handling and RxJS integration
+remain to be implemented.
+
+### asyncapi-to-angular
+
+The package contains the initial CLI infrastructure,
+version and help handling, dependencies and foundation tests.
+
+AsyncAPI loading, normalization, model generation,
+standalone validators and Angular service generation
+remain to be implemented.
+
+Do not mistake these package foundations for usable
+production implementations.
+
+## 5. Next implementation block
+
+L02 implements the framework-independent WebSocket
+transport and connection lifecycle.
+
+The proposed implementation sequence is:
+
+| Sub-block | Responsibility                                           |
+| --------- | -------------------------------------------------------- |
+| L02.1     | Transport interfaces and deterministic test transport    |
+| L02.2     | Connection configuration and lifecycle error foundations |
+| L02.3     | Connection state and observable state snapshots          |
+| L02.4     | Connect, asynchronous URL resolution and timeout         |
+| L02.5     | Disconnect, explicit reconnect and disposal              |
+| L02.6     | Generation isolation, reentrancy and resource cleanup    |
+| L02.7     | L02 regression validation and documentation              |
+
+The exact sequence may be adjusted after inspecting
+the implementation dependencies.
+
+Each sub-block must remain independently reviewable.
+
+L02 does not require request correlation, full protocol
+validation, automatic reconnection or Angular integration.
+
+Those responsibilities belong to subsequent blocks.
+
+## 6. Development conventions
+
+- English code, comments and identifiers.
+- Strict TypeScript.
+- Explicit variable, property, parameter and return types.
+- Default export for files exporting one entity.
+- Named exports for files exporting multiple entities.
+- No artificial exports.
+- ESM packages.
+- Explicit public entry points.
+- ESLint and Prettier.
+- Relative internal imports unless another convention is
+  explicitly agreed.
+- No unnecessary dependencies.
+- No Node.js-specific dependencies in the browser runtime.
+- Separate TS, HTML and SCSS files for Angular example
+  components.
+
+Do not introduce Void Universe business logic into
+either package.
+
+## 7. Development workflow
+
+The maintainer applies changes locally.
+
+For every implementation block:
+
+1. Inspect the published repository state.
+2. Review related architecture requirements.
+3. Explain relevant implementation decisions.
+4. Provide exact file paths and requested changes.
+5. Provide complete contents for new or small files.
+6. Use replacement snippets for existing files where practical.
+7. Provide scripts or downloadable files for extensive changes
+   when appropriate.
+8. The maintainer applies the changes.
+9. The maintainer executes the requested validations.
+10. The maintainer commits and pushes.
+11. Review the actual published code and validation results.
+12. Update documentation before closing the block.
+
+Do not directly modify the maintainer's repositories.
+
+Do not automatically create releases or publish packages.
+
+## 8. Maintainer environments
+
+The maintainer alternates between Windows computers and
+a Debian server.
+
+The Debian server may be accessed remotely from a mobile
+device.
+
+The maintainer can edit files through SFTP.
+
+Provide commands appropriate to the currently stated
+environment.
+
+On Windows, use `python` for Python scripts.
+
+On Debian, use `python3` for Python scripts.
+
+Node.js versions may be managed with nvm.
+
+Review the actual environment rather than assuming that
+all computers use identical versions.
+
+## 9. Validation discipline
+
+Actual validation results belong in
+`docs/validation-log.md`.
+
+Record the relevant commit and execution environment.
+
+Distinguish:
+
+- Maintainer-reported local execution.
+- Independently reviewed repository contents.
+- GitHub Actions results.
+- Integration test results.
+- Performance measurements.
+- Planned but unexecuted tests.
+
+Do not invent results.
+
+Do not mark failed checkout jobs as application test
+failures or successful tests.
+
+Outstanding decisions belong in `docs/pending.md`.
+
+## 10. Release strategy
+
+Both packages are independently versioned.
+
+The current packages are at version 0.1.0 and are
+protected from accidental npm publication.
+
+The intended JSON integration milestone is L08.
+
+The intended STOMP integration milestone is L11.
+
+The initial stable release milestone is L14.
+
+Preliminary releases may be considered after verified
+integration milestones.
+
+Publication and GitHub releases require explicit
+maintainer approval.
+
+## 11. External references
+
+Initial requirements:
+
+- https://github.com/igorosabel/Void/blob/main/docs/technical/asyncapi-to-angular-development-plan.md
+
+Related repositories:
+
+- https://github.com/igorosabel/Void
+- https://github.com/igorosabel/ApiVoid
+- https://github.com/igorosabel/VoidAdmin
+- https://github.com/osumionline/framework
+- https://github.com/osumionline/plugin-websocket
+- https://github.com/osumionline/swagger-to-angular
+- https://github.com/osumionline/plugin-email-smtp
+- https://github.com/osumionline/void-ui
+
+The original Void Universe technical design remains
+authoritative for the game.
+
+The current architecture documentation in these two
+repositories defines their generic library responsibilities.
+
+## 12. Resuming the conversation
+
+When starting a new development conversation:
+
+- State the current development block.
+- Identify both repository URLs.
+- Request inspection of the current documentation and commits.
+- Preserve the agreed implementation workflow.
+- Preserve the distinction between completed and pending work.
+- Continue from the documented next sub-block.
+
+Do not restart the entire architecture discussion unless a
+new requirement or implementation finding justifies a change.
+
+Update this continuity guide after completing significant
+development milestones.

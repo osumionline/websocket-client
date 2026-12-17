@@ -1,0 +1,620 @@
+# Testing and Quality Strategy
+
+## 1. Principles
+
+Testing is an integral part of incremental development.
+
+Each development block introduces tests for its actual behavior.
+
+Separate deterministic unit tests, real integration tests and
+performance measurements.
+
+Do not introduce placeholder tests for unimplemented functionality.
+
+Do not report expected results as observed results.
+
+## 2. Current development checks
+
+Both repositories provide:
+
+```text
+npm run format:check
+npm run lint
+npm run typecheck
+npm test
+npm run test:coverage
+npm run build
+npm run check
+npm pack --dry-run
+```
+
+The `check` script combines formatting, linting, type checking,
+unit tests and package building.
+
+Coverage and package inspection are separate checks.
+
+Use `npm ci` for clean dependency installation.
+
+Integration and benchmark scripts will be introduced when
+their respective implementations are available.
+
+## 3. Test organization
+
+The intended test organization includes:
+
+```text
+tests/
+├── unit/
+├── integration/
+├── fixtures/
+├── types/
+└── performance/
+```
+
+Consumer fixtures and real example applications may use
+independent directories outside the primary unit test suite.
+
+Each test category must have a documented execution command
+when introduced.
+
+Unit tests must not require access to external servers.
+
+## 4. Unit testing
+
+Use Vitest for deterministic unit testing.
+
+The runtime uses replaceable transports, clocks, timers and
+identifier generation where required.
+
+The generator uses controlled contract and filesystem fixtures.
+
+Prefer precise assertions over broad snapshots.
+
+Snapshots may supplement tests when their generated contents
+are intentionally reviewed.
+
+Do not update snapshots automatically to hide regressions.
+
+## 5. L02 - Transport and connection tests
+
+Validate:
+
+- Constructor does not open a connection.
+- Native transport abstraction.
+- Replaceable transport factory.
+- Static URL configuration.
+- Asynchronous URL providers.
+- Invalid configuration.
+- Successful connection.
+- Connection failure.
+- Connection timeout.
+- Concurrent connect calls.
+- Explicit disconnection.
+- Closing timeout.
+- Explicit reconnect.
+- Idempotent lifecycle operations.
+- Disposal.
+- Obsolete connection callbacks.
+- Cancellation of active connection attempts.
+- Listener and timer cleanup.
+- Reentrant lifecycle operations.
+
+Verify that obsolete transports cannot modify the current
+logical connection.
+
+## 6. L03 - Correlation and request tests
+
+Validate:
+
+- Successful request and response.
+- Multiple concurrent requests.
+- Out-of-order responses.
+- Unknown correlation identifiers.
+- Duplicate identifiers.
+- Incorrect action or response discriminator.
+- Incorrect connection generation.
+- Timeout.
+- Delayed timeout callbacks.
+- Cancellation before sending.
+- Cancellation after sending.
+- Late responses.
+- Duplicate responses.
+- Transport send failures.
+- Pending request limits.
+- Buffered outgoing data limits.
+- Connection loss with pending requests.
+- Correlated native errors.
+- Uncorrelated native errors.
+- Remote application errors.
+- Not-sent and possibly-sent delivery states.
+- Pending request cleanup.
+
+Verify that an operation is not automatically replayed.
+
+## 7. L04 - Events and validation tests
+
+Validate:
+
+- Interleaved events and responses.
+- Multiple event listeners.
+- Event listener removal.
+- Listener registration during dispatch.
+- Listener removal during dispatch.
+- Listener exceptions.
+- Rejected asynchronous listener callbacks.
+- Unknown events.
+- Invalid event schemas.
+- Unsupported protocol versions.
+- Unsupported event schema versions.
+- Duplicate JSON property names.
+- Equivalent escaped property names.
+- Malformed JSON.
+- Excessive message size.
+- Excessive JSON depth.
+- Excessive JSON node count.
+- Unsafe numeric representations.
+- Exact string values.
+- Immutable incoming messages.
+- Outgoing validation without caller object mutation.
+
+Verify that malformed messages do not reach typed application
+callbacks.
+
+## 8. Reconnection tests
+
+Validate:
+
+- Automatic reconnection disabled by default.
+- Explicitly enabled reconnection.
+- Exponential backoff.
+- Bounded jitter.
+- Maximum delay.
+- Maximum attempts.
+- Stable connection counter reset.
+- Cancellation of reconnect timers.
+- Manual disconnect during reconnect.
+- Disposal during reconnect.
+- Fresh URL resolution.
+- Obsolete connection callbacks.
+- No automatic replay of requests.
+
+Use deterministic time and randomness in unit tests.
+
+Do not use real elapsed time when a fake clock can validate
+the same behavior reliably.
+
+## 9. RxJS tests
+
+Validate:
+
+- No connection when subscribing to state.
+- Synchronous initial state emission.
+- Distinct readiness changes.
+- Cold request observables.
+- Independent execution per request subscription.
+- Subscription cancellation.
+- External abort signal handling.
+- Shared hot event streams.
+- Listener reuse.
+- Listener removal after the final unsubscribe.
+- No implicit event replay.
+- Subscription limits.
+- Adapter-only disposal.
+- Client ownership disposal.
+- Stream completion.
+- Reentrant subscription and disposal.
+
+Verify that multiple subscribers do not create multiple
+physical WebSocket connections.
+
+## 10. L05 - AsyncAPI processing tests
+
+Validate:
+
+- Loading a valid local JSON document.
+- Loading a valid document through HTTP or HTTPS.
+- Failed retrieval.
+- Source timeout.
+- Source size limits.
+- Malformed JSON.
+- Duplicate JSON keys.
+- Unsupported AsyncAPI specification version.
+- Correct server perspective.
+- Explicit server selection.
+- Supported channel structures.
+- Local reference resolution.
+- Missing references.
+- Unsupported external references.
+- Cyclic reference handling.
+- Supported requests and replies.
+- Notification classification.
+- Event classification.
+- Independent correlation paths.
+- Unsupported communication profiles.
+- Ambiguous discriminators.
+- Unsupported bindings and extensions.
+
+Use real AsyncAPI parser execution.
+
+A valid specification document that is outside the supported
+subset must be rejected explicitly.
+
+## 11. L06 - Models and validators
+
+Validate:
+
+- Primitive types.
+- Reusable models.
+- Nested objects and arrays.
+- Required and optional properties.
+- Nullable properties.
+- Enumerations.
+- Literal values.
+- Supported unions and intersections.
+- Additional property restrictions.
+- Composed schema semantics.
+- Recursive schemas where supported.
+- Safe integers.
+- Exact BIGINT strings.
+- Exact DECIMAL strings.
+- Supported formats.
+- Unsupported schema constructs.
+
+Validate generated runtime behavior with both valid and
+invalid values.
+
+Verify that validators do not coerce, remove, insert or
+silently modify data.
+
+Compile generated TypeScript declarations.
+
+Execute standalone validators.
+
+Verify that their packaging does not import the runtime
+schema compiler or AsyncAPI parser into browser applications.
+
+## 12. L07 - CLI and generation tests
+
+Validate:
+
+- CLI help and version.
+- Missing required options.
+- Mutually exclusive sources.
+- Invalid names.
+- Unsupported server selection.
+- Angular 21 generation.
+- Angular 22 generation.
+- Identifier collisions.
+- Filename collisions.
+- Case-insensitive collisions.
+- Deterministic output.
+- Stable content hashes.
+- Valid manifests.
+- Missing generated files.
+- Modified generated files.
+- Stale generated files.
+- Manual file protection.
+- Unsafe path rejection.
+- Symbolic link protection.
+- Invalid manifest handling.
+- Generation failure before writes.
+- Write failure handling and rollback.
+- Check-only execution.
+
+Compare file bytes rather than relying exclusively on
+semantic equality.
+
+Verify that check-only mode does not modify destination
+contents or create missing directories.
+
+Use temporary isolated destination directories.
+
+## 13. Type-level tests
+
+Test public API types and generated models using strict
+TypeScript compilation.
+
+Include positive and negative consumer examples.
+
+Use `@ts-expect-error` where an invalid operation must be
+rejected by the type system.
+
+Validate:
+
+- Required request parameters.
+- Optional parameters.
+- Nullability.
+- Invalid property types.
+- Correct response types.
+- Read-only incoming values.
+- Event payload types.
+- Public exports.
+- Runtime declaration compatibility.
+
+Do not rely only on transpilation without type checking.
+
+## 14. Angular integration tests
+
+Create real Angular 21 and Angular 22 consumer fixtures.
+
+Install actual locally packed versions of both packages.
+
+Compile and execute generated services.
+
+Verify:
+
+- Correct Angular decorators.
+- Dependency injection.
+- Provider configuration.
+- Service scope and ownership.
+- No automatic connection on service construction.
+- Requests and responses.
+- Event subscriptions.
+- Resource cleanup.
+- Production bundle generation.
+- Restrictive Content Security Policy compatibility.
+
+Use real browser execution.
+
+Do not substitute a mocked browser DOM for network and CSP
+integration tests.
+
+## 15. L08 - Osumi Framework integration
+
+Use an independent messaging server based on the real
+Osumi Framework plugin-websocket.
+
+The integration environment initially targets
+plugin-websocket 2.1.0.
+
+Validate:
+
+- Actual WebSocket transport.
+- Request envelope compatibility.
+- Concurrent request correlation.
+- Native dispatcher errors.
+- Uncorrelated errors.
+- Application-level responses.
+- Event delivery.
+- Strict JSON behavior.
+- Authentication boundaries.
+- Channel authorization behavior where applicable.
+- Resource cleanup.
+- Connection interruption.
+- Notification reply behavior.
+
+Use synthetic application data.
+
+The example must not depend on the Void Universe backend,
+database or production infrastructure.
+
+## 16. L09 and L11 - STOMP integration
+
+Introduce protocol-specific unit tests during L09.
+
+Use a real Apache ActiveMQ Artemis environment during L11.
+
+Validate:
+
+- STOMP connection negotiation.
+- Runtime connection headers.
+- Publishing.
+- Subscriptions.
+- Unsubscription.
+- Multiple destinations.
+- Heartbeats.
+- Receipts.
+- Supported acknowledgement modes.
+- Negative acknowledgement behavior.
+- Broker errors.
+- Connection interruption.
+- Reconnection.
+- Subscription recovery.
+- Runtime message validation.
+- Generated Angular service integration.
+
+Evaluate interoperability with a compatible maintained
+STOMP client, including STOMP.js where appropriate.
+
+Do not use internal workplace broker credentials or
+production messages.
+
+## 17. Adversarial testing
+
+L12 expands the failure and resource-protection tests.
+
+Important scenarios include:
+
+- Rapid connection and disconnection cycles.
+- Repeated cancellation.
+- Unexpected transport callback sequences.
+- Listener reentrancy.
+- Oversized messages.
+- Excessive parsing complexity.
+- Ambiguous JSON.
+- Unsafe numbers.
+- Invalid schema combinations.
+- Potentially expensive regular expressions.
+- Excessive contract complexity.
+- Invalid reference graphs.
+- Malicious generated identifiers.
+- Path traversal.
+- Modified ownership manifests.
+- Unexpected filesystem changes.
+
+Verify that resource-protection failures are deterministic
+and do not silently corrupt client or generator state.
+
+## 18. Coverage objectives
+
+The initial stable release coverage objectives are:
+
+| Metric     | Target |
+| ---------- | ------ |
+| Statements | 90%    |
+| Lines      | 90%    |
+| Functions  | 90%    |
+| Branches   | 85%    |
+
+Coverage thresholds will be introduced when meaningful
+functional coverage exists.
+
+Do not exclude important implementation files merely to
+increase reported coverage.
+
+Coverage does not replace meaningful assertions or real
+integration testing.
+
+Generated third-party helper code and justified exclusions
+must be documented separately.
+
+## 19. Runtime performance measurements
+
+Measure representative JSON message sizes:
+
+- 256 bytes.
+- 1 KiB.
+- 8 KiB.
+- 32 KiB.
+- 64 KiB.
+
+Measure concurrent request counts:
+
+- 1.
+- 8.
+- 16.
+- 32.
+
+Measure where appropriate:
+
+- Message processing throughput.
+- Request latency.
+- Validation cost.
+- Strict JSON processing cost.
+- Deep immutability cost.
+- Event distribution cost.
+- Resource cleanup.
+- Memory usage.
+
+Report median and relevant percentile measurements,
+including p50, p95 and p99 latency where appropriate.
+
+Distinguish local runtime processing from network or
+server execution latency.
+
+## 20. Generator performance measurements
+
+Use representative synthetic contracts containing
+approximately:
+
+- 1 operation.
+- 10 operations.
+- 50 operations.
+- 200 operations.
+- 500 operations.
+
+Measure:
+
+- Contract loading and parsing.
+- Normalization.
+- Model generation.
+- Validator compilation.
+- Service generation.
+- Total generation duration.
+- Memory usage.
+- Generated source size.
+- Production bundle impact.
+
+Benchmark fixtures must exercise realistic reusable schemas
+rather than only repeated empty operations.
+
+## 21. Resource cleanup measurements
+
+Use repeated lifecycle and request execution scenarios.
+
+Include representative short, medium and extended
+execution runs, such as:
+
+- 30 seconds.
+- 10 minutes.
+- 60 minutes.
+
+Measure resource counts and memory behavior where supported.
+
+Distinguish an observed memory trend from proof that no
+memory leak exists.
+
+Use the same execution environment when comparing results.
+
+Document warmup, sample counts and measurement methodology.
+
+## 22. Performance result reporting
+
+Record:
+
+- Date.
+- Tested commit.
+- Package versions.
+- Node.js and browser versions.
+- Operating system.
+- Relevant hardware.
+- Test configuration.
+- Actual measurement results.
+- Known limitations.
+
+Do not invent benchmark values.
+
+Do not compare measurements from substantially different
+environments without appropriate qualification.
+
+Avoid unstable timing thresholds in the regular unit
+test workflow.
+
+Introduce regression budgets only after establishing
+repeatable baseline measurements.
+
+## 23. CI validation
+
+The initial CI workflow validates:
+
+- Clean dependency installation.
+- Formatting.
+- Linting.
+- Type checking.
+- Unit tests.
+- Package building.
+- Coverage.
+- Package content inspection.
+
+The initial matrix uses Ubuntu and Windows with
+Node.js 24.15.0 and 26.15.0.
+
+Integration and browser workflows are introduced as
+their corresponding tests become available.
+
+Record checkout failures separately from application
+test failures.
+
+A workflow that does not reach test execution does
+not provide functional test coverage.
+
+## 24. Release acceptance
+
+Before publication:
+
+- Complete the relevant functional tests.
+- Complete the required compatibility matrix.
+- Complete applicable integration tests.
+- Review adversarial test results.
+- Record applicable benchmarks.
+- Inspect package contents.
+- Install actual npm tarballs.
+- Review public documentation and changelogs.
+- Review dependency compatibility.
+- Obtain explicit publication approval.
+
+After publication, install the published versions and
+execute smoke tests.
+
+Record actual release validation in
+[validation-log.md](validation-log.md).

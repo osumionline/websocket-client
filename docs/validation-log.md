@@ -370,6 +370,67 @@ The checkout failure remains unresolved.
 
 Successful CI execution remains pending.
 
+## 2026-12-16 - L01.7.C - Generator architecture
+
+Status: PASS.
+
+Source: GitHub repository inspection.
+
+| Repository          | Revision |
+| ------------------- | -------- |
+| websocket-client    | 69f1466  |
+| asyncapi-to-angular | 8350277  |
+
+The asyncapi-to-angular architecture document was reviewed.
+
+The document consolidates:
+
+- CLI execution and input loading.
+- AsyncAPI parsing.
+- Supported contract semantics.
+- Communication profiles.
+- Normalized contract representation.
+- TypeScript model generation.
+- Standalone validators.
+- Angular service generation.
+- Deterministic generation.
+- Manifest ownership and filesystem safety.
+- Future STOMP support.
+
+The shared validation log remains synchronized between
+both repositories.
+
+L01.7.C is complete.
+
+This entry validates the architecture documentation,
+not the functional generator implementation.
+
+## 2026-12-16 - L01.6.F - Fourth CI execution
+
+Status: FAIL.
+
+Source: GitHub Actions job inspection and checkout logs.
+
+| Repository          | Passed | Failed |
+| ------------------- | ------ | ------ |
+| websocket-client    | 0      | 4      |
+| asyncapi-to-angular | 0      | 4      |
+
+All eight jobs failed during repository checkout.
+
+The requested remote refs could not be retrieved.
+
+Application development checks were not executed.
+
+Workflow runs:
+
+- [websocket-client](https://github.com/osumionline/websocket-client/actions/runs/49895248267)
+- [asyncapi-to-angular](https://github.com/osumionline/asyncapi-to-angular/actions/runs/49895058335)
+
+The checkout issue remains unresolved.
+
+Successful CI execution remains pending.
+
 ## Pending validation
 
 - Successful execution of the complete initial CI matrix.

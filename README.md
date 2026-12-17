@@ -59,6 +59,17 @@ Build the package:
 npm run build
 ```
 
+## Development documentation
+
+- [Development plan](docs/development-plan.md)
+- [Architecture](docs/architecture.md)
+- [Architecture decisions](docs/decisions.md)
+- [Compatibility strategy](docs/compatibility.md)
+- [Testing strategy](docs/testing.md)
+- [Validation log](docs/validation-log.md)
+- [Pending work](docs/pending.md)
+- [Development continuity](docs/continuity.md)
+
 ## License
 
 MIT.
