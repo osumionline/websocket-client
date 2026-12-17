@@ -102,6 +102,30 @@ Validate:
 Verify that obsolete transports cannot modify the current
 logical connection.
 
+### 5.1. Implemented transport unit tests
+
+L02.1 introduces two transport unit test suites:
+
+- `tests/unit/transport/native-websocket-transport.test.ts`.
+- `tests/unit/transport/fake-websocket-transport.test.ts`.
+
+The native transport suite replaces the global WebSocket
+constructor with a controlled EventTarget-based stub.
+
+The fake transport suite validates deterministic connection,
+message, send failure, closure and listener behavior.
+
+The fake transport also supports captured callbacks that can
+be invoked after unsubscription to simulate obsolete
+connection notifications.
+
+Both suites run through the regular Vitest unit test command.
+
+They do not require a real network connection.
+
+Real WebSocket interoperability remains subject to subsequent
+integration testing.
+
 ## 6. L03 - Correlation and request tests
 
 Validate:

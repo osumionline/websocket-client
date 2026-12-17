@@ -57,7 +57,10 @@ Both repositories are initialized at version 0.1.0.
 The complete development documentation is available in
 both repositories.
 
-The next implementation block is L02.1.
+L02.1 transport abstraction was completed and reviewed
+on 2026-12-17.
+
+The next implementation block is L02.2.
 
 Successful cross-platform CI execution remains outstanding
 because of repeated repository checkout failures.
@@ -75,9 +78,15 @@ maintainer decision.
 The package contains the initial development infrastructure,
 public entry point and package foundation tests.
 
-The native transport abstraction, connection lifecycle,
+L02.1 implements the public transport interfaces,
+the native WebSocket transport factory and a deterministic
+fake transport for unit testing.
+
+Connection configuration, connection lifecycle,
 request correlation, event handling and RxJS integration
 remain to be implemented.
+
+The next implementation sub-block is L02.2.
 
 ### asyncapi-to-angular
 
@@ -98,15 +107,15 @@ transport and connection lifecycle.
 
 The proposed implementation sequence is:
 
-| Sub-block | Responsibility                                           |
-| --------- | -------------------------------------------------------- |
-| L02.1     | Transport interfaces and deterministic test transport    |
-| L02.2     | Connection configuration and lifecycle error foundations |
-| L02.3     | Connection state and observable state snapshots          |
-| L02.4     | Connect, asynchronous URL resolution and timeout         |
-| L02.5     | Disconnect, explicit reconnect and disposal              |
-| L02.6     | Generation isolation, reentrancy and resource cleanup    |
-| L02.7     | L02 regression validation and documentation              |
+| Sub-block | Responsibility                                                   |
+| --------- | ---------------------------------------------------------------- |
+| L02.1     | Transport interfaces and deterministic test transport (complete) |
+| L02.2     | Connection configuration and lifecycle error foundations (next)  |
+| L02.3     | Connection state and observable state snapshots                  |
+| L02.4     | Connect, asynchronous URL resolution and timeout                 |
+| L02.5     | Disconnect, explicit reconnect and disposal                      |
+| L02.6     | Generation isolation, reentrancy and resource cleanup            |
+| L02.7     | L02 regression validation and documentation                      |
 
 The exact sequence may be adjusted after inspecting
 the implementation dependencies.

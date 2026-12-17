@@ -474,6 +474,104 @@ Infrastructure validation remains pending.
 This does not prevent the agreed continuation of local
 functional development.
 
+## 2026-12-17 - L01.6.F - Sixth CI execution
+
+Status: FAIL.
+
+Source: GitHub Actions job inspection.
+
+All eight jobs failed during repository checkout after
+the final L01 documentation commits.
+
+Application development checks were not executed.
+
+Workflow runs:
+
+- [websocket-client](https://github.com/osumionline/websocket-client/actions/runs/49994397344)
+- [asyncapi-to-angular](https://github.com/osumionline/asyncapi-to-angular/actions/runs/49994457256)
+
+Infrastructure validation remains pending.
+
+## 2026-12-17 - L02.1 - Transport abstraction
+
+Status: PASS.
+
+Source: Maintainer-reported local validation and
+GitHub repository inspection.
+
+Repository:
+
+- https://github.com/osumionline/websocket-client
+
+Implementation revision:
+
+- `2972fed`
+
+Implemented:
+
+- Public transport interfaces.
+- Replaceable transport factory.
+- Native WebSocket transport.
+- Physical transport state mapping.
+- Transport event normalization.
+- Outgoing buffer inspection.
+- Listener registration and cleanup.
+- Deterministic fake transport and factory.
+- Simulation of send failures and obsolete callbacks.
+
+The initial implementation required eight explicit
+type annotation corrections in the unit test files.
+
+The maintainer confirmed successful continuation
+after applying the corrections and local checks.
+
+The repository contains 25 unit test cases:
+
+| Test suite                 | Cases |
+| -------------------------- | ----- |
+| Package foundation         | 1     |
+| Native WebSocket transport | 13    |
+| Fake WebSocket transport   | 11    |
+| Total                      | 25    |
+
+Exact coverage percentages and execution timings are
+not recorded in this entry.
+
+No dependency or package version changes were introduced.
+
+P003 and P004 are complete.
+
+Real network interoperability and client lifecycle
+validation remain pending.
+
+## 2026-12-17 - L02.1 - CI execution
+
+Status: FAIL.
+
+Source: GitHub Actions job inspection and checkout logs.
+
+All four websocket-client jobs failed during repository
+checkout.
+
+The checkout action attempted to fetch the exact commit
+identifier but Git reported that the remote ref could
+not be found.
+
+The failure was observed on both Ubuntu and Windows.
+
+Workflow run:
+
+- [websocket-client](https://github.com/osumionline/websocket-client/actions/runs/50001955468)
+
+Dependency installation and application development
+checks were not executed.
+
+The checkout failure remains unresolved.
+
+P001 and P002 remain open.
+
+L02.1 local development is complete.
+
 ## Pending validation
 
 - Successful execution of the complete initial CI matrix.

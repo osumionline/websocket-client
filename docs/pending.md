@@ -12,10 +12,12 @@ and relevant validation evidence.
 
 ## 1. Infrastructure
 
-| ID   | Item                                           | Target  | Status  |
-| ---- | ---------------------------------------------- | ------- | ------- |
-| P001 | Successful cross-platform CI execution         | L01/L02 | Pending |
-| P002 | Diagnose recurring repository checkout failure | L01/L02 | Open    |
+| ID   | Item                                           | Target  | Status    |
+| ---- | ---------------------------------------------- | ------- | --------- |
+| P001 | Successful cross-platform CI execution         | L01/L02 | Pending   |
+| P002 | Diagnose recurring repository checkout failure | L01/L02 | Open      |
+| P003 | Final transport interfaces                     | L02     | Completed |
+| P004 | Deterministic fake transport                   | L02     | Completed |
 
 The CI workflow configuration is present in both repositories.
 
@@ -30,6 +32,15 @@ Successful CI validation is not waived.
 Revisit the infrastructure issue during early functional
 implementation rather than allowing repeated checkout
 failures to remain permanently uninvestigated.
+
+P003 and P004 were completed during L02.1.
+
+The transport contracts, native transport factory,
+deterministic test transport and related unit tests
+were implemented in websocket-client revision `2972fed`.
+
+The remaining lifecycle behavior will be implemented
+and validated during L02.2-L02.7.
 
 ## 2. WebSocket runtime
 

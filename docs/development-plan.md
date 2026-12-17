@@ -169,6 +169,20 @@ modifying the current connection.
 
 No request correlation or Angular integration is required to complete L02.
 
+### 6.1. Implementation progress
+
+L02.1 is complete.
+
+The runtime provides public transport interfaces, a
+replaceable native WebSocket transport factory and
+a deterministic fake transport for unit testing.
+
+The next implementation sub-block is L02.2, covering
+connection configuration and lifecycle error foundations.
+
+Connection orchestration and generation isolation are
+not yet implemented.
+
 ## 7. L03 - Requests and correlation
 
 Implement pending request management, unique request identifiers,

@@ -156,6 +156,65 @@ The transport abstraction must allow tests to simulate:
 - Buffered outgoing data.
 - Callbacks from obsolete transports.
 
+### 6.1. Implemented transport contract
+
+L02.1 introduces the following public transport types:
+
+- `WebSocketTransport`.
+- `WebSocketTransportFactory`.
+- `TransportReadyState`.
+- `TransportEvent`.
+- `TransportListener`.
+
+The native factory is exposed as
+`createNativeWebSocketTransport`.
+
+Each factory invocation creates an independent physical
+transport and initiates its connection.
+
+Initial transport notifications must be deferred until
+the caller can register its listeners.
+
+The physical transport states are:
+
+- `connecting`.
+- `open`.
+- `closing`.
+- `closed`.
+
+Physical transport readiness is independent of logical
+client and protocol readiness.
+
+Transport notifications use a discriminated union containing
+open, message, error and close events.
+
+Incoming message contents remain unknown until processed
+by the corresponding protocol and codec.
+
+The native transport uses the arraybuffer binary
+representation. Outgoing messages are initially text-only.
+
+The transport rejects sends when it is not open.
+
+Close notifications expose the close code and clean
+closure indicator without exposing potentially sensitive
+remote close reasons.
+
+The subscribe method returns an idempotent unsubscribe
+function. Removing a subscription does not close the
+underlying transport.
+
+The native implementation encapsulates the WebSocket
+instance and does not expose it directly.
+
+Connection orchestration, typed lifecycle errors,
+timeouts and generation isolation belong to the
+client lifecycle layer.
+
+The deterministic test transport and its factory are
+maintained under tests/fixtures and are not distributed
+as part of the npm package.
+
 ## 7. JSON WebSocket client
 
 The primary JSON client is named `WebSocketClient`.
