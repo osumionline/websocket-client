@@ -35,6 +35,8 @@ interface ClientContext {
   closing: Promise<void> | undefined;
 
   reconnection: Promise<void> | undefined;
+
+  disposal: Promise<void> | undefined;
 }
 
 function createConnectionError(): WebSocketClientError {
@@ -43,6 +45,10 @@ function createConnectionError(): WebSocketClientError {
 
 function createReconnectionCancellationError(): WebSocketClientError {
   return new WebSocketClientError('CONNECTION_CANCELLED', 'WebSocket reconnection was cancelled.');
+}
+
+function createDisposedError(): WebSocketClientError {
+  return new WebSocketClientError('CLIENT_DISPOSED', 'WebSocket client is disposed.');
 }
 
 export default class WebSocketClient {
@@ -55,6 +61,7 @@ export default class WebSocketClient {
       connection: undefined,
       closing: undefined,
       reconnection: undefined,
+      disposal: undefined,
     };
   }
 
@@ -67,6 +74,9 @@ export default class WebSocketClient {
   }
 
   connect(): Promise<void> {
+    if (this.#context.disposal !== undefined) {
+      return Promise.reject(createDisposedError());
+    }
     const reconnection: Promise<void> | undefined = this.#context.reconnection;
 
     if (reconnection !== undefined) {
@@ -114,17 +124,29 @@ export default class WebSocketClient {
   }
 
   disconnect(): Promise<void> {
-    const reconnection: Promise<void> | undefined = this.#context.reconnection;
+    const disposal: Promise<void> | undefined = this.#context.disposal;
 
-    if (reconnection !== undefined) {
-      this.#context.reconnection = undefined;
-
-      void reconnection.catch((): void => {
-        // The original reconnect() promise retains its rejection.
-      });
+    if (disposal !== undefined) {
+      return this.getSnapshot().state === 'disposed' ? Promise.resolve() : disposal;
     }
 
+    void this.#cancelReconnection();
+
     return this.#startDisconnection('closing');
+  }
+
+  #cancelReconnection(): Promise<void> {
+    const reconnection: Promise<void> | undefined = this.#context.reconnection;
+
+    if (reconnection === undefined) {
+      return Promise.resolve();
+    }
+
+    this.#context.reconnection = undefined;
+
+    return reconnection.catch((): void => {
+      // The original reconnect() promise retains its rejection.
+    });
   }
 
   #startDisconnection(state: 'closing' | 'reconnecting'): Promise<void> {
@@ -139,7 +161,15 @@ export default class WebSocketClient {
     const connection: ClientConnection | undefined = this.#context.connection;
 
     if (connection === undefined) {
-      if (state === 'reconnecting' || this.getSnapshot().state === 'reconnecting') {
+      if (this.#context.disposal !== undefined) {
+        if (this.getSnapshot().state !== 'disconnected') {
+          this.#context.stateStore.update({
+            state: 'closing',
+            connectedAt: null,
+            bufferedAmount: 0,
+          });
+        }
+      } else if (state === 'reconnecting' || this.getSnapshot().state === 'reconnecting') {
         this.#context.stateStore.update({
           state: state === 'reconnecting' ? 'reconnecting' : 'disconnected',
           connectedAt: null,
@@ -200,7 +230,12 @@ export default class WebSocketClient {
       this.#context.closing = undefined;
 
       this.#context.stateStore.update({
-        state: this.#context.reconnection === undefined ? 'disconnected' : 'reconnecting',
+        state:
+          this.#context.disposal !== undefined
+            ? 'closing'
+            : this.#context.reconnection === undefined
+              ? 'disconnected'
+              : 'reconnecting',
         connectedAt: null,
         bufferedAmount: 0,
         lastCloseCode: closeCode ?? this.getSnapshot().lastCloseCode,
@@ -209,6 +244,9 @@ export default class WebSocketClient {
   }
 
   reconnect(): Promise<void> {
+    if (this.#context.disposal !== undefined) {
+      return Promise.reject(createDisposedError());
+    }
     const current: Promise<void> | undefined = this.#context.reconnection;
 
     if (current !== undefined) {
@@ -270,6 +308,46 @@ export default class WebSocketClient {
 
   #isCurrentReconnection(reconnection: Promise<void>): boolean {
     return this.#context.reconnection === reconnection;
+  }
+
+  dispose(): Promise<void> {
+    const current: Promise<void> | undefined = this.#context.disposal;
+
+    if (current !== undefined) {
+      return current;
+    }
+
+    let closing: Promise<void> = Promise.resolve();
+    let reconnection: Promise<void> = Promise.resolve();
+
+    const pending: Promise<void> = Promise.resolve().then((): Promise<void> =>
+      this.#completeDisposal(closing, reconnection),
+    );
+
+    this.#context.disposal = pending;
+
+    reconnection = this.#cancelReconnection();
+
+    closing = this.#startDisconnection('closing');
+
+    return pending;
+  }
+
+  async #completeDisposal(closing: Promise<void>, reconnection: Promise<void>): Promise<void> {
+    try {
+      await closing;
+    } finally {
+      await reconnection;
+
+      this.#context.stateStore.update({
+        state: 'disposed',
+        connectedAt: null,
+        reconnectAttempt: 0,
+        pendingRequests: 0,
+        bufferedAmount: 0,
+        nextReconnectAt: null,
+      });
+    }
   }
 
   async #establishConnection(connection: ClientConnection): Promise<void> {
@@ -455,7 +533,8 @@ export default class WebSocketClient {
     if (
       this.#isCurrentConnection(undefined) &&
       this.#context.reconnection === reconnection &&
-      this.#context.closing === undefined
+      this.#context.closing === undefined &&
+      this.#context.disposal === undefined
     ) {
       this.#context.stateStore.update({
         state: reconnection === undefined ? 'disconnected' : 'reconnecting',

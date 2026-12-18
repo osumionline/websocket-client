@@ -276,4 +276,118 @@ describe('ConnectionStateStore', (): void => {
 
     expect(newStates).toEqual(['connecting', 'connected']);
   });
+
+  it('should preserve the terminal snapshot and notify late subscribers only once', (): void => {
+    const store: ConnectionStateStore = new ConnectionStateStore();
+
+    const snapshots: ConnectionSnapshot[] = [];
+
+    const unsubscribe: () => void = store.subscribe((snapshot: ConnectionSnapshot): void => {
+      snapshots.push(snapshot);
+    });
+
+    store.update({
+      state: 'disposed',
+      lastCloseCode: 1000,
+    });
+
+    const terminal: ConnectionSnapshot = store.getSnapshot();
+
+    expect(terminal.state).toBe('disposed');
+
+    expect(terminal.ready).toBe(false);
+
+    expect(terminal.lastCloseCode).toBe(1000);
+
+    expect(Object.isFrozen(terminal)).toBe(true);
+
+    store.update({
+      state: 'connected',
+      connectedAt: 123456,
+    });
+
+    store.update({
+      lastCloseCode: 1006,
+    });
+
+    expect(store.getSnapshot()).toBe(terminal);
+
+    expect(snapshots).toHaveLength(2);
+
+    expect(snapshots[1]).toBe(terminal);
+
+    const lateSnapshots: ConnectionSnapshot[] = [];
+
+    const unsubscribeLate: () => void = store.subscribe((snapshot: ConnectionSnapshot): void => {
+      lateSnapshots.push(snapshot);
+    });
+
+    expect(lateSnapshots).toEqual([terminal]);
+
+    unsubscribe();
+    unsubscribe();
+
+    unsubscribeLate();
+    unsubscribeLate();
+
+    store.update({
+      state: 'disconnected',
+    });
+
+    expect(lateSnapshots).toEqual([terminal]);
+
+    expect(store.getSnapshot()).toBe(terminal);
+  });
+
+  it('should deliver terminal snapshots during reentrant publication', (): void => {
+    const store: ConnectionStateStore = new ConnectionStateStore();
+
+    const firstStates: ConnectionState[] = [];
+
+    const secondStates: ConnectionState[] = [];
+
+    const lateStates: ConnectionState[] = [];
+
+    store.subscribe((snapshot: ConnectionSnapshot): void => {
+      firstStates.push(snapshot.state);
+
+      if (snapshot.state === 'connecting') {
+        store.update({
+          state: 'disposed',
+        });
+      }
+
+      if (snapshot.state === 'disposed') {
+        store.subscribe((current: ConnectionSnapshot): void => {
+          lateStates.push(current.state);
+        });
+      }
+    });
+
+    store.subscribe((snapshot: ConnectionSnapshot): void => {
+      secondStates.push(snapshot.state);
+    });
+
+    store.update({
+      state: 'connecting',
+    });
+
+    expect(firstStates).toEqual(['disconnected', 'connecting', 'disposed']);
+
+    expect(secondStates).toEqual(['disconnected', 'disposed']);
+
+    expect(lateStates).toEqual(['disposed']);
+
+    store.update({
+      state: 'connected',
+    });
+
+    expect(store.getSnapshot().state).toBe('disposed');
+
+    expect(firstStates).toHaveLength(3);
+
+    expect(secondStates).toHaveLength(2);
+
+    expect(lateStates).toHaveLength(1);
+  });
 });

@@ -54,6 +54,13 @@ export default class ConnectionStateStore {
   }
 
   subscribe(listener: ConnectionStateListener): () => void {
+    if (this.snapshot.state === 'disposed') {
+      this.notifyListener(listener, this.snapshot);
+
+      return (): void => {
+        // A terminal snapshot does not create an active subscription.
+      };
+    }
     const subscription: StateSubscription = {
       listener,
       lastSnapshot: this.snapshot,
@@ -69,6 +76,9 @@ export default class ConnectionStateStore {
   }
 
   update(changes: Partial<ConnectionSnapshotValues>): void {
+    if (this.snapshot.state === 'disposed') {
+      return;
+    }
     const nextSnapshot: ConnectionSnapshot = createSnapshot({
       ...this.snapshot,
       ...changes,
@@ -114,6 +124,10 @@ export default class ConnectionStateStore {
       } while (snapshot !== this.snapshot);
     } finally {
       this.publishing = false;
+
+      if (this.snapshot.state === 'disposed') {
+        this.subscriptions.clear();
+      }
     }
   }
 
