@@ -33,10 +33,16 @@ interface ClientContext {
   connection: ClientConnection | undefined;
 
   closing: Promise<void> | undefined;
+
+  reconnection: Promise<void> | undefined;
 }
 
 function createConnectionError(): WebSocketClientError {
   return new WebSocketClientError('CONNECTION_FAILED', 'WebSocket connection attempt failed.');
+}
+
+function createReconnectionCancellationError(): WebSocketClientError {
+  return new WebSocketClientError('CONNECTION_CANCELLED', 'WebSocket reconnection was cancelled.');
 }
 
 export default class WebSocketClient {
@@ -48,6 +54,7 @@ export default class WebSocketClient {
       stateStore: new ConnectionStateStore(),
       connection: undefined,
       closing: undefined,
+      reconnection: undefined,
     };
   }
 
@@ -60,12 +67,22 @@ export default class WebSocketClient {
   }
 
   connect(): Promise<void> {
+    const reconnection: Promise<void> | undefined = this.#context.reconnection;
+
+    if (reconnection !== undefined) {
+      return reconnection;
+    }
+
     if (this.#context.closing !== undefined) {
       return Promise.reject(
         new WebSocketClientError('NOT_CONNECTED', 'WebSocket client is closing.'),
       );
     }
 
+    return this.#startConnection('connecting');
+  }
+
+  #startConnection(state: 'connecting' | 'reconnecting'): Promise<void> {
     const current: ClientConnection | undefined = this.#context.connection;
 
     if (current !== undefined) {
@@ -88,7 +105,7 @@ export default class WebSocketClient {
     this.#context.connection = connection;
 
     this.#context.stateStore.update({
-      state: 'connecting',
+      state,
       connectedAt: null,
       bufferedAmount: 0,
     });
@@ -97,15 +114,39 @@ export default class WebSocketClient {
   }
 
   disconnect(): Promise<void> {
+    const reconnection: Promise<void> | undefined = this.#context.reconnection;
+
+    if (reconnection !== undefined) {
+      this.#context.reconnection = undefined;
+
+      void reconnection.catch((): void => {
+        // The original reconnect() promise retains its rejection.
+      });
+    }
+
+    return this.#startDisconnection('closing');
+  }
+
+  #startDisconnection(state: 'closing' | 'reconnecting'): Promise<void> {
     const closing: Promise<void> | undefined = this.#context.closing;
 
     if (closing !== undefined) {
+      this.#context.stateStore.update({ state });
+
       return closing;
     }
 
     const connection: ClientConnection | undefined = this.#context.connection;
 
     if (connection === undefined) {
+      if (state === 'reconnecting' || this.getSnapshot().state === 'reconnecting') {
+        this.#context.stateStore.update({
+          state: state === 'reconnecting' ? 'reconnecting' : 'disconnected',
+          connectedAt: null,
+          bufferedAmount: 0,
+        });
+      }
+
       return Promise.resolve();
     }
 
@@ -123,7 +164,7 @@ export default class WebSocketClient {
     this.#context.connection = undefined;
 
     this.#context.stateStore.update({
-      state: 'closing',
+      state,
       connectedAt: null,
       bufferedAmount: 0,
     });
@@ -159,12 +200,76 @@ export default class WebSocketClient {
       this.#context.closing = undefined;
 
       this.#context.stateStore.update({
-        state: 'disconnected',
+        state: this.#context.reconnection === undefined ? 'disconnected' : 'reconnecting',
         connectedAt: null,
         bufferedAmount: 0,
         lastCloseCode: closeCode ?? this.getSnapshot().lastCloseCode,
       });
     }
+  }
+
+  reconnect(): Promise<void> {
+    const current: Promise<void> | undefined = this.#context.reconnection;
+
+    if (current !== undefined) {
+      return current;
+    }
+
+    if (this.#context.closing !== undefined) {
+      return Promise.reject(
+        new WebSocketClientError('NOT_CONNECTED', 'WebSocket client is closing.'),
+      );
+    }
+
+    let closing: Promise<void> = Promise.resolve();
+
+    const pending: Promise<void> = Promise.resolve().then((): Promise<void> =>
+      this.#completeReconnection(pending, closing),
+    );
+
+    this.#context.reconnection = pending;
+
+    closing = this.#startDisconnection('reconnecting');
+
+    return pending;
+  }
+
+  async #completeReconnection(reconnection: Promise<void>, closing: Promise<void>): Promise<void> {
+    try {
+      await closing;
+
+      if (!this.#isCurrentReconnection(reconnection)) {
+        throw createReconnectionCancellationError();
+      }
+
+      await this.#startConnection('reconnecting');
+
+      if (!this.#isCurrentReconnection(reconnection)) {
+        throw createReconnectionCancellationError();
+      }
+    } catch (error: unknown) {
+      if (!this.#isCurrentReconnection(reconnection)) {
+        throw createReconnectionCancellationError();
+      }
+
+      throw error;
+    } finally {
+      if (this.#isCurrentReconnection(reconnection)) {
+        this.#context.reconnection = undefined;
+
+        if (this.#context.connection === undefined && this.#context.closing === undefined) {
+          this.#context.stateStore.update({
+            state: 'disconnected',
+            connectedAt: null,
+            bufferedAmount: 0,
+          });
+        }
+      }
+    }
+  }
+
+  #isCurrentReconnection(reconnection: Promise<void>): boolean {
+    return this.#context.reconnection === reconnection;
   }
 
   async #establishConnection(connection: ClientConnection): Promise<void> {
@@ -318,6 +423,8 @@ export default class WebSocketClient {
       return;
     }
 
+    const reconnection: Promise<void> | undefined = this.#context.reconnection;
+
     this.#context.connection = undefined;
 
     connection.attempt.finish();
@@ -345,9 +452,13 @@ export default class WebSocketClient {
       }
     }
 
-    if (this.#isCurrentConnection(undefined)) {
+    if (
+      this.#isCurrentConnection(undefined) &&
+      this.#context.reconnection === reconnection &&
+      this.#context.closing === undefined
+    ) {
       this.#context.stateStore.update({
-        state: 'disconnected',
+        state: reconnection === undefined ? 'disconnected' : 'reconnecting',
         connectedAt: null,
         bufferedAmount: 0,
         lastCloseCode: closeCode ?? this.getSnapshot().lastCloseCode,
