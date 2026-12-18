@@ -109,6 +109,15 @@ maintainer in a TypeScript 5.9.3 consumer.
 
 This validates the initial package structure only.
 
+L02.7 additionally validates the implemented runtime in a
+strict TypeScript 6.0.3 NodeNext consumer installed from an
+actual local npm tarball, without Node.js ambient types.
+
+The installed consumer check passed in all four configured
+runtime CI environments.
+
+Angular consumer compatibility remains subject to L07.
+
 New public types and generated declarations must continue to
 be tested against the required consumer TypeScript versions.
 

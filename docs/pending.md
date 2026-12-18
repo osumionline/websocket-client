@@ -33,9 +33,9 @@ diagnostic evidence and successful workflow runs.
 | ---- | ----------------------------------------- | ------- | ----------- |
 | P003 | Final transport interfaces                | L02     | Completed   |
 | P004 | Deterministic fake transport              | L02     | Completed   |
-| P005 | Exact connection transition rules         | L02     | In progress |
-| P006 | Lifecycle concurrency behavior            | L02     | In progress |
-| P007 | Closing timeout and cleanup semantics     | L02     | In progress |
+| P005 | Exact connection transition rules         | L02     | Completed   |
+| P006 | Lifecycle concurrency behavior            | L02     | Completed   |
+| P007 | Closing timeout and cleanup semantics     | L02     | Completed   |
 | P008 | Public runtime error interfaces           | L02/L03 | In progress |
 | P009 | Correlation identifier collision policy   | L03     | Open        |
 | P010 | Pending request settlement implementation | L03     | Open        |
@@ -56,8 +56,8 @@ websocket-client revision `2972fed`.
 L02.2 implements the initial runtime error hierarchy
 and configuration errors as part of P008.
 
-The remaining lifecycle and request error behavior
-will be implemented and validated during L02 and L03.
+Lifecycle error behavior was implemented and validated
+in L02. Request error behavior remains subject to L03.
 
 L02.3 implements the public connection state types,
 immutable snapshots and state subscriptions.
@@ -85,10 +85,9 @@ abort event propagation.
 Dedicated unit tests and the configured CI matrix
 have validated these changes.
 
-P005 and P006 remain in progress until final L02
-regression validation is completed during L02.7.
-
-P007 is in progress.
+P005 and P006 were completed during L02.7 after the
+final regression review and successful installed consumer
+validation in all four runtime CI environments.
 
 Independent closing deadlines, closing error handling
 and initial lifecycle resource cleanup are implemented
@@ -100,8 +99,8 @@ callback detachment and state subscription reference release.
 Deterministic unit tests validate listener and timer cleanup,
 including obsolete asynchronous provider operations.
 
-P007 remains in progress until final L02 regression
-validation is completed during L02.7.
+P007 was completed during L02.7 after the final review
+of closing deadlines, cancellation and resource cleanup.
 
 Physical transport termination cannot be guaranteed
 after a closing timeout or exceptional transport failure.

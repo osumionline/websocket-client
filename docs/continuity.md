@@ -85,7 +85,12 @@ L02.6 generation isolation, reentrancy, resource cleanup
 and lifecycle hardening were completed and reviewed
 on 2026-12-18.
 
-The next implementation block is L02.7.
+L02.7 package consumer validation, final regression review
+and documentation were completed on 2026-12-18.
+
+L02 is complete.
+
+The next implementation block is L03.
 
 ## 4. Current implementation state
 
@@ -158,13 +163,21 @@ The runtime contains 164 passing unit tests across 17 files.
 
 All four configured CI environments passed.
 
-Final L02 regression validation and documentation
-remain subject to L02.7.
+L02.7 validates the compiled and installed runtime package
+in a standalone strict TypeScript consumer without Angular,
+RxJS or Node.js ambient types.
+
+All four CI jobs passed the installed package check.
+
+The L02 acceptance criteria have been reviewed.
+
+P005, P006 and P007 are complete. P008 remains in progress
+until request error behavior is implemented during L03.
 
 Request correlation, event handling and RxJS integration
 remain to be implemented in subsequent blocks.
 
-The next implementation sub-block is L02.7.
+The next implementation block is L03.
 
 ### asyncapi-to-angular
 
@@ -183,7 +196,7 @@ production implementations.
 L02 implements the framework-independent WebSocket
 transport and connection lifecycle.
 
-The proposed implementation sequence is:
+The completed L02 implementation sequence is:
 
 | Sub-block | Responsibility                                                      |
 | --------- | ------------------------------------------------------------------- |
@@ -193,17 +206,19 @@ The proposed implementation sequence is:
 | L02.4     | Connect, asynchronous URL resolution and timeout (complete)         |
 | L02.5     | Disconnect, explicit reconnect and disposal (complete)              |
 | L02.6     | Generation isolation, reentrancy and resource cleanup (complete)    |
-| L02.7     | L02 regression validation and documentation (next)                  |
+| L02.7     | L02 regression validation and documentation (complete)              |
 
-The exact sequence may be adjusted after inspecting
-the implementation dependencies.
+The next block is L03: requests, correlation, cancellation
+and errors.
+
+Begin with pending request foundations and the correlation
+identifier policy before implementing request execution
+and response settlement.
 
 Each sub-block must remain independently reviewable.
 
-L02 does not require request correlation, full protocol
-validation, automatic reconnection or Angular integration.
-
-Those responsibilities belong to subsequent blocks.
+Full protocol validation, automatic reconnection and Angular
+integration remain subject to subsequent blocks.
 
 ## 6. Development conventions
 

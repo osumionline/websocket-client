@@ -280,6 +280,15 @@ without introducing automatic reconnection.
 
 Disposal is a permanent terminal operation.
 
+L02.7 validates the public entry point and declarations
+through an independently installed TypeScript consumer.
+
+The package consumer exercises a custom transport and
+the implemented lifecycle using only public exports.
+
+No production dependencies or public methods were added
+during final L02 validation.
+
 ## 8. Configuration
 
 Configuration is supplied when constructing the client.
@@ -595,7 +604,7 @@ function that does not retain the state store.
 Subscriptions explicitly removed during notification
 do not receive subsequent notifications.
 
-Final L02 regression validation remains subject to L02.7.
+Final L02 regression validation was completed during L02.7.
 
 ## 12. Lifecycle rules
 
@@ -963,7 +972,7 @@ and independent provider cancellation signals.
 Resource cleanup remains best-effort where an external
 transport or provider owns the underlying resources.
 
-Final L02 regression validation remains subject to L02.7.
+Final L02 regression validation was completed during L02.7.
 
 ## 14. Default limits and timeouts
 

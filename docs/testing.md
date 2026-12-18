@@ -33,6 +33,15 @@ unit tests and package building.
 
 Coverage and package inspection are separate checks.
 
+The runtime repository additionally provides:
+
+```text
+npm run test:package
+```
+
+This command builds, packs, installs and validates the runtime
+in an isolated temporary consumer.
+
 Use `npm ci` for clean dependency installation.
 
 Integration and benchmark scripts will be introduced when
@@ -363,8 +372,35 @@ The runtime contains 164 passing unit tests across 17 files.
 Real WebSocket server interoperability and performance
 measurements remain pending.
 
-Final L02 regression validation and documentation
-continue during L02.7.
+### 5.7. Installed package and final L02 validation
+
+L02.7 introduces the following files:
+
+- `scripts/check-package.mjs`.
+- `tests/package/public-api.mts`.
+
+The isolated consumer installs the local npm tarball offline
+and compiles with TypeScript 6.0.3 in strict NodeNext mode
+without Node.js ambient types.
+
+The check validates the packaged files, root runtime exports,
+public type declarations, custom transport integration,
+explicit lifecycle operations, typed errors and restrictions
+on internal package imports.
+
+It requires no real WebSocket server.
+
+The consumer check runs separately from Vitest and is included
+in every runtime CI matrix job.
+
+All four jobs passed 164 unit tests across 17 files and the
+installed package check.
+
+The final L02 regression review completes the current
+transport and lifecycle acceptance criteria.
+
+Real server interoperability, broader compatibility and
+performance validation remain pending.
 
 ## 6. L03 - Correlation and request tests
 
@@ -849,6 +885,9 @@ The initial CI workflow validates:
 - Package building.
 - Coverage.
 - Package content inspection.
+
+The runtime workflow additionally compiles and executes the
+installed package consumer through `npm run test:package`.
 
 The initial matrix uses Ubuntu and Windows with
 Node.js 24.15.0 and 26.15.0.

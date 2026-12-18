@@ -286,8 +286,22 @@ All four configured CI environments passed.
 No new public client methods, dependencies or configuration
 requirements were introduced.
 
-The next implementation sub-block is L02.7, covering
-final L02 regression validation and documentation.
+L02.7 is complete.
+
+- L02.7.A: Installed package and public API validation.
+- L02.7.B: Final lifecycle and regression review.
+- L02.7.C: Documentation and L02 closure.
+
+The runtime package includes an automated installed consumer
+check using a locally packed npm tarball.
+
+All four configured CI environments passed 164 unit tests
+across 17 files and the independent installed package check.
+
+The final L02 review completes P005, P006 and P007.
+Request-related error behavior remains subject to L03.
+
+L02 is complete. L03 is the next implementation block.
 
 ## 7. L03 - Requests and correlation
 

@@ -1054,6 +1054,57 @@ been validated.
 
 No packages have been published.
 
+## 2026-12-18 - L02.7 - Final runtime lifecycle validation
+
+Status: PASS.
+
+Repository: `osumionline/websocket-client`.
+
+Source: Maintainer local validation and independently inspected GitHub Actions logs.
+
+Runtime revision:
+`8c74876e8cc39eea64b352afaf72402c56f2cefe8f0271a9d79b329380444677`.
+
+CI: [50394047141](https://github.com/osumionline/websocket-client/actions/runs/50394047141).
+
+All four configured Ubuntu and Windows jobs with Node.js
+24.15.0 and 26.15.0 passed the development checks, coverage,
+package inspection and installed package consumer check.
+
+| Metric                | Result                  |
+| --------------------- | ----------------------- |
+| Unit tests            | 164 passed              |
+| Test files            | 17 passed               |
+| Statement coverage    | 98.63%                  |
+| Branch coverage       | 97.09%                  |
+| Function coverage     | 100%                    |
+| Line coverage         | 98.63%                  |
+| Package size          | 25.1 kB                 |
+| Unpacked package size | 119.2 kB                |
+| Packaged files        | 48                      |
+| Installed consumer    | Passed in all four jobs |
+
+The installed consumer check uses a local tarball and
+strict TypeScript compilation, followed by execution
+of the public API lifecycle.
+
+The initial local package check required adaptation to
+the keyed JSON output of npm 12. The corrected script
+accepts both array-based and keyed npm pack output.
+
+The final regression review confirms the implemented L02
+transition, concurrency, closing and cleanup semantics.
+
+P005, P006 and P007 are complete. P008 remains in progress
+for request-related error behavior during L03.
+
+L02 is complete. No production dependencies or package
+version changes were introduced.
+
+Real WebSocket interoperability, Angular consumers,
+STOMP integration and performance measurements remain
+pending. Neither package has been published.
+
 ## Pending validation
 
 - Real WebSocket transport and lifecycle tests.
