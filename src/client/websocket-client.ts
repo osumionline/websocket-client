@@ -30,6 +30,8 @@ interface ClientContext {
 
   readonly stateStore: ConnectionStateStore;
 
+  lifecycleGeneration: symbol;
+
   connection: ClientConnection | undefined;
 
   closing: Promise<void> | undefined;
@@ -58,6 +60,7 @@ export default class WebSocketClient {
     this.#context = {
       config: normalizeConnectionConfig(config),
       stateStore: new ConnectionStateStore(),
+      lifecycleGeneration: Symbol(),
       connection: undefined,
       closing: undefined,
       reconnection: undefined,
@@ -112,6 +115,7 @@ export default class WebSocketClient {
 
     connection.pending = pending;
 
+    this.#context.lifecycleGeneration = Symbol();
     this.#context.connection = connection;
 
     this.#context.stateStore.update({
@@ -265,6 +269,7 @@ export default class WebSocketClient {
       this.#completeReconnection(pending, closing),
     );
 
+    this.#context.lifecycleGeneration = Symbol();
     this.#context.reconnection = pending;
 
     closing = this.#startDisconnection('reconnecting');
@@ -531,6 +536,8 @@ export default class WebSocketClient {
       return;
     }
 
+    const generation: symbol = this.#context.lifecycleGeneration;
+
     const reconnection: Promise<void> | undefined = this.#context.reconnection;
 
     this.#context.connection = undefined;
@@ -561,6 +568,7 @@ export default class WebSocketClient {
     }
 
     if (
+      this.#context.lifecycleGeneration === generation &&
       this.#isCurrentConnection(undefined) &&
       this.#context.reconnection === reconnection &&
       this.#context.closing === undefined &&
