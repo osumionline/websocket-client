@@ -177,8 +177,19 @@ The runtime provides public transport interfaces, a
 replaceable native WebSocket transport factory and
 a deterministic fake transport for unit testing.
 
-The next implementation sub-block is L02.2, covering
-connection configuration and lifecycle error foundations.
+L02.2 is complete.
+
+The runtime provides validated and normalized connection
+configuration, static and asynchronous URL provider types,
+subprotocol validation, connection and closing timeout
+configuration, and the initial typed error hierarchy.
+
+The initial cross-platform CI matrix has been successfully
+executed in both repositories after resolving the
+SHA-256 repository checkout issue.
+
+The next implementation sub-block is L02.3, covering
+connection state and observable state snapshots.
 
 Connection orchestration and generation isolation are
 not yet implemented.

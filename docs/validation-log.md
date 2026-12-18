@@ -572,9 +572,125 @@ P001 and P002 remain open.
 
 L02.1 local development is complete.
 
+## 2026-12-18 - L02.2 - Connection configuration
+
+Status: PASS.
+
+Source: Maintainer-reported local validation and
+GitHub repository inspection.
+
+Repository: websocket-client.
+
+Implementation revision:
+
+- `06c8dbfd3a5cdc201ecc3645ada2dcf3dcb75c7b65de690dbac4ac4c470a26a1`
+
+Implemented:
+
+- Public connection configuration types.
+- Static and asynchronous URL provider configuration.
+- WebSocket URL and subprotocol validation.
+- Replaceable transport factory configuration.
+- Connection and closing timeout defaults and validation.
+- Defensive configuration normalization.
+- Initial WebSocketClientError hierarchy.
+- Sanitized configuration errors.
+
+Five dot-notation lint errors were corrected before
+successful local execution of `npm run check`.
+
+The runtime contains 40 unit tests, including 15
+new configuration test cases.
+
+No dependency or package version changes were introduced.
+
+L02.2 is complete.
+
+Actual connection lifecycle behavior remains pending.
+
+## 2026-12-18 - GitHub Actions checkout diagnosis
+
+Status: RESOLVED.
+
+Source: Maintainer-reported Git diagnostics, repository
+inspection and successful GitHub Actions execution.
+
+Both repositories use the SHA-256 Git object format.
+
+Previous checkout executions initialized a repository
+without explicitly specifying its object format and
+failed to fetch the expected commit identifier.
+
+The maintainer successfully fetched the websocket-client
+implementation revision using a repository explicitly
+initialized with:
+
+`git init --object-format=sha256`
+
+Relevant unsuccessful workflow runs:
+
+- [websocket-client L02.1](https://github.com/osumionline/websocket-client/actions/runs/50144776471)
+- [asyncapi-to-angular L02.1](https://github.com/osumionline/asyncapi-to-angular/actions/runs/50144679063)
+- [websocket-client L02.2](https://github.com/osumionline/websocket-client/actions/runs/50239127558)
+
+Both workflows now explicitly set `GIT_DEFAULT_HASH`
+to `sha256` during checkout.
+
+A verification step confirms the Git object format
+and checked-out commit identifier.
+
+The missing object format configuration is consistent
+with the observed failures and successful correction.
+
+## 2026-12-18 - Initial successful CI matrix
+
+Status: PASS.
+
+Source: GitHub Actions job and log inspection.
+
+Revisions:
+
+- websocket-client: `19a131c`
+- asyncapi-to-angular: `9954ea3`
+
+Workflow runs:
+
+- [websocket-client](https://github.com/osumionline/websocket-client/actions/runs/50243078302)
+- [asyncapi-to-angular](https://github.com/osumionline/asyncapi-to-angular/actions/runs/50243657987)
+
+| Environment               | websocket-client | asyncapi-to-angular |
+| ------------------------- | ---------------- | ------------------- |
+| Ubuntu / Node.js 24.15.0  | PASS             | PASS                |
+| Ubuntu / Node.js 26.15.0  | PASS             | PASS                |
+| Windows / Node.js 24.15.0 | PASS             | PASS                |
+| Windows / Node.js 26.15.0 | PASS             | PASS                |
+
+All eight jobs completed successfully.
+
+The checkout verification, dependency installation,
+formatting, linting, type checking, unit tests, build,
+coverage and package content inspection passed.
+
+| Metric             | websocket-client | asyncapi-to-angular |
+| ------------------ | ---------------- | ------------------- |
+| Test files         | 4                | 2                   |
+| Passed tests       | 40               | 11                  |
+| Statement coverage | 98.91%           | 100%                |
+| Branch coverage    | 96.82%           | 100%                |
+| Function coverage  | 100%             | 100%                |
+| Line coverage      | 98.90%           | 100%                |
+| Package size       | 9.0 kB           | 3.5 kB              |
+| Packaged files     | 27               | 9                   |
+
+These results apply only to the functionality
+implemented at the validated revisions.
+
+P001 and P002 are complete.
+
+No packages have been published.
+
 ## Pending validation
 
-- Successful execution of the complete initial CI matrix.
 - Real WebSocket transport and lifecycle tests.
 - Request correlation and event distribution tests.
 - Strict JSON processing.

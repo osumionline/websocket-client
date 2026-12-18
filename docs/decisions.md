@@ -336,6 +336,13 @@ generates coverage and inspects package contents.
 CI execution results are tracked independently of the workflow
 configuration.
 
+The checkout step explicitly sets `GIT_DEFAULT_HASH`
+to `sha256` to match both repositories.
+
+A subsequent verification step checks the repository
+object format and confirms that HEAD matches the
+workflow commit identifier.
+
 No automatic publication is enabled.
 
 ## ADR-023 - Independent integration environments

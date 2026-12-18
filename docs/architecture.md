@@ -272,6 +272,43 @@ configuration by modifying previously supplied configuration objects.
 Do not log configuration values containing URLs, connection
 credentials or other potentially sensitive information.
 
+### 8.1. Implemented connection configuration
+
+L02.2 introduces `WebSocketClientConfig` and
+`WebSocketUrlProvider`.
+
+URL providers receive an `AbortSignal` and may return
+a string or a promise resolving to a string.
+
+Only absolute `ws://` and `wss://` URLs are accepted.
+
+Fragments, embedded credentials, raw whitespace,
+control characters and backslashes are rejected.
+
+Original valid URLs are preserved, including query
+parameters.
+
+Subprotocols must be valid, unique protocol tokens.
+Their original ordering is preserved.
+
+The native WebSocket transport factory is the default.
+
+The initial timeout defaults are:
+
+| Timeout    | Default  |
+| ---------- | -------- |
+| Connection | 10000 ms |
+| Closing    | 5000 ms  |
+
+Timeouts must be positive integers no greater than
+2147483647 milliseconds.
+
+Normalized configuration and copied protocol arrays
+are frozen.
+
+Configuration normalization does not execute URL
+providers or create transports.
+
 ## 9. Connection URL providers
 
 The WebSocket URL can be supplied directly or resolved for each
@@ -981,6 +1018,33 @@ Initial error codes include:
 | SCHEMA_VALIDATION_FAILED | Message contract validation failed |
 | UNEXPECTED_RESPONSE      | Unexpected correlated response     |
 | REMOTE_ERROR             | Remote application or native error |
+
+### 30.1. Implemented error foundations
+
+L02.2 introduces the public `WebSocketClientError`
+base class and `WebSocketClientErrorCode` type.
+
+`WebSocketConfigurationError` extends the base class
+and identifies the invalid configuration field.
+
+Configuration error messages do not include raw
+configuration values or sensitive URL information.
+
+The implemented initial lifecycle error codes are:
+
+- `INVALID_CONFIGURATION`.
+- `CLIENT_DISPOSED`.
+- `NOT_CONNECTED`.
+- `URL_RESOLUTION_FAILED`.
+- `CONNECTION_FAILED`.
+- `CONNECTION_TIMEOUT`.
+- `CONNECTION_CANCELLED`.
+- `CONNECTION_LOST`.
+- `CLOSING_TIMEOUT`.
+- `TRANSPORT_CLOSE_FAILED`.
+
+Lifecycle error behavior is implemented in subsequent
+L02 sub-blocks.
 
 The final error code set is refined and tested during implementation.
 

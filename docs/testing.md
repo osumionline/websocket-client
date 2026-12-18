@@ -126,6 +126,27 @@ They do not require a real network connection.
 Real WebSocket interoperability remains subject to subsequent
 integration testing.
 
+### 5.2. Implemented configuration unit tests
+
+L02.2 adds 15 unit tests covering:
+
+- Static WebSocket URL validation.
+- Asynchronous URL provider configuration.
+- Subprotocol validation and duplicate detection.
+- Preservation of subprotocol ordering.
+- Default and custom transport factories.
+- Connection and closing timeout validation.
+- Defensive configuration copying and freezing.
+- Typed configuration errors.
+- Protection of sensitive configuration values.
+
+Configuration validation does not establish a connection
+or execute asynchronous URL providers.
+
+Actual URL resolution, connection deadlines and lifecycle
+error behavior remain subject to subsequent implementation
+and testing.
+
 ## 6. L03 - Correlation and request tests
 
 Validate:
@@ -615,6 +636,16 @@ Node.js 24.15.0 and 26.15.0.
 
 Integration and browser workflows are introduced as
 their corresponding tests become available.
+
+Both repositories use the SHA-256 Git object format.
+
+The checkout action explicitly sets `GIT_DEFAULT_HASH`
+to `sha256`.
+
+The workflow verifies the object format and checked-out
+commit before installing dependencies.
+
+The complete initial CI matrix passed on 2026-12-18.
 
 Record checkout failures separately from application
 test failures.

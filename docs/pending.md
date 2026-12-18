@@ -14,56 +14,50 @@ and relevant validation evidence.
 
 | ID   | Item                                           | Target  | Status    |
 | ---- | ---------------------------------------------- | ------- | --------- |
-| P001 | Successful cross-platform CI execution         | L01/L02 | Pending   |
-| P002 | Diagnose recurring repository checkout failure | L01/L02 | Open      |
-| P003 | Final transport interfaces                     | L02     | Completed |
-| P004 | Deterministic fake transport                   | L02     | Completed |
+| P001 | Successful cross-platform CI execution         | L01/L02 | Completed |
+| P002 | Diagnose recurring repository checkout failure | L01/L02 | Completed |
 
-The CI workflow configuration is present in both repositories.
+Both items were completed on 2026-12-18.
 
-Repeated checkout failures have prevented dependency
-installation and test execution in GitHub Actions.
+The checkout issue was resolved by explicitly configuring
+the SHA-256 Git object format during repository checkout.
 
-Local development may continue according to the agreed
-maintainer decision.
+All four CI jobs in each repository completed successfully.
 
-Successful CI validation is not waived.
-
-Revisit the infrastructure issue during early functional
-implementation rather than allowing repeated checkout
-failures to remain permanently uninvestigated.
-
-P003 and P004 were completed during L02.1.
-
-The transport contracts, native transport factory,
-deterministic test transport and related unit tests
-were implemented in websocket-client revision `2972fed`.
-
-The remaining lifecycle behavior will be implemented
-and validated during L02.2-L02.7.
+See [validation-log.md](validation-log.md) for the
+diagnostic evidence and successful workflow runs.
 
 ## 2. WebSocket runtime
 
-| ID   | Item                                      | Target  |
-| ---- | ----------------------------------------- | ------- |
-| P003 | Final transport interfaces                | L02     |
-| P004 | Deterministic fake transport              | L02     |
-| P005 | Exact connection transition rules         | L02     |
-| P006 | Lifecycle concurrency behavior            | L02     |
-| P007 | Closing timeout and cleanup semantics     | L02     |
-| P008 | Public runtime error interfaces           | L02/L03 |
-| P009 | Correlation identifier collision policy   | L03     |
-| P010 | Pending request settlement implementation | L03     |
-| P011 | Delivery state and cancellation errors    | L03     |
-| P012 | Exact JSON depth and node counting rules  | L04     |
-| P013 | Raw JSON parser implementation strategy   | L04     |
-| P014 | Exact numeric representation policy       | L04     |
-| P015 | Runtime immutability implementation       | L04     |
-| P016 | Event dispatch reentrancy semantics       | L04     |
-| P017 | Metrics definitions and reset behavior    | L04     |
-| P018 | Reconnection failure classification       | L04     |
-| P019 | Optional application heartbeat API        | L04     |
-| P020 | Optional RxJS peer dependency range       | L04     |
+| ID   | Item                                      | Target  | Status      |
+| ---- | ----------------------------------------- | ------- | ----------- |
+| P003 | Final transport interfaces                | L02     | Completed   |
+| P004 | Deterministic fake transport              | L02     | Completed   |
+| P005 | Exact connection transition rules         | L02     | Open        |
+| P006 | Lifecycle concurrency behavior            | L02     | Open        |
+| P007 | Closing timeout and cleanup semantics     | L02     | Open        |
+| P008 | Public runtime error interfaces           | L02/L03 | In progress |
+| P009 | Correlation identifier collision policy   | L03     | Open        |
+| P010 | Pending request settlement implementation | L03     | Open        |
+| P011 | Delivery state and cancellation errors    | L03     | Open        |
+| P012 | Exact JSON depth and node counting rules  | L04     | Open        |
+| P013 | Raw JSON parser implementation strategy   | L04     | Open        |
+| P014 | Exact numeric representation policy       | L04     | Open        |
+| P015 | Runtime immutability implementation       | L04     | Open        |
+| P016 | Event dispatch reentrancy semantics       | L04     | Open        |
+| P017 | Metrics definitions and reset behavior    | L04     | Open        |
+| P018 | Reconnection failure classification       | L04     | Open        |
+| P019 | Optional application heartbeat API        | L04     | Open        |
+| P020 | Optional RxJS peer dependency range       | L04     | Open        |
+
+P003 and P004 were completed during L02.1 in
+websocket-client revision `2972fed`.
+
+L02.2 implements the initial runtime error hierarchy
+and configuration errors as part of P008.
+
+The remaining lifecycle and request error behavior
+will be implemented and validated during L02 and L03.
 
 The architecture documentation contains the agreed design
 constraints and proposed defaults.

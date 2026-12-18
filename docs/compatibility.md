@@ -271,10 +271,25 @@ versions must produce deterministic generated output.
 
 ## 14. Current validation status
 
-The initial repository foundations have passed local validation
+The initial repository foundations and implemented
+L02 runtime functionality have passed local validation
 reported by the maintainer.
 
-The initial GitHub Actions checkout failure remains unresolved.
+The GitHub Actions checkout issue has been resolved.
+
+Both repositories have successfully completed their
+initial CI matrix:
+
+- Ubuntu with Node.js 24.15.0.
+- Ubuntu with Node.js 26.15.0.
+- Windows with Node.js 24.15.0.
+- Windows with Node.js 26.15.0.
+
+These results demonstrate compatibility of the currently
+implemented functionality and development tooling.
+
+They do not yet demonstrate real WebSocket, STOMP or
+Angular consumer interoperability.
 
 Full functional compatibility is pending implementation and
 execution of the relevant integration tests.
