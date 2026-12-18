@@ -21,4 +21,12 @@ export type {
   WebSocketUrlProvider,
 } from './connection/websocket-client-config.js';
 
+export { default as WebSocketClient } from './client/websocket-client.js';
+
+export type {
+  ConnectionSnapshot,
+  ConnectionState,
+  ConnectionStateListener,
+} from './connection/connection-state.js';
+
 export const VERSION: string = '0.1.0';
