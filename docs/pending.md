@@ -73,9 +73,20 @@ connection generation isolation.
 L02.5 extends P005 and P006 with explicit disconnection,
 reconnection, disposal and lifecycle coordination tests.
 
-Both items remain in progress until comprehensive
-generation isolation, reentrancy and lifecycle concurrency
-validation has been completed during L02.6 and L02.7.
+L02.6 strengthens connection establishment, reentrant
+lifecycle behavior and connection generation isolation.
+
+Internal lifecycle generation identity prevents obsolete
+cleanup from overwriting newer snapshots.
+
+Internal cancellation is isolated from URL provider
+abort event propagation.
+
+Dedicated unit tests and the configured CI matrix
+have validated these changes.
+
+P005 and P006 remain in progress until final L02
+regression validation is completed during L02.7.
 
 P007 is in progress.
 
@@ -83,7 +94,14 @@ Independent closing deadlines, closing error handling
 and initial lifecycle resource cleanup are implemented
 and tested.
 
-Comprehensive resource cleanup validation remains pending.
+L02.6 additionally implements cancellable URL resolution
+callback detachment and state subscription reference release.
+
+Deterministic unit tests validate listener and timer cleanup,
+including obsolete asynchronous provider operations.
+
+P007 remains in progress until final L02 regression
+validation is completed during L02.7.
 
 Physical transport termination cannot be guaranteed
 after a closing timeout or exceptional transport failure.

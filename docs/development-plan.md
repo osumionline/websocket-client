@@ -248,16 +248,46 @@ but are released after terminal disposal notification.
 
 Fifty unit tests were added during L02.5.
 
-The runtime now contains 140 passing unit tests
-distributed across 14 test files.
+At the end of L02.5, the runtime contained
+140 passing unit tests across 14 files.
 
 All four configured CI environments passed.
 
-The next implementation sub-block is L02.6, covering
-generation isolation, reentrancy and resource cleanup.
+L02.6 is complete.
 
-Final L02 regression validation and documentation
-remain subject to L02.7.
+The implementation was divided into four independently
+validated sub-blocks:
+
+- L02.6.A: Connection establishment and reentrant opening events.
+- L02.6.B: Connection generation isolation.
+- L02.6.C: URL resolution and state subscription resource cleanup.
+- L02.6.D: Joint lifecycle hardening regression coverage and cancellation isolation.
+
+The runtime prevents premature or duplicate connection
+establishment caused by synchronous transport callbacks.
+
+Lifecycle generation identifiers prevent obsolete cleanup
+from overwriting more recent lifecycle snapshots.
+
+Cancelled URL provider callbacks and released state
+subscriptions detach unnecessary references.
+
+Provider cancellation and internal connection cancellation
+use independent signals controlled by one connection attempt
+and one connection deadline.
+
+Twenty-four unit tests were added during L02.6.
+
+The runtime now contains 164 passing unit tests
+distributed across 17 test files.
+
+All four configured CI environments passed.
+
+No new public client methods, dependencies or configuration
+requirements were introduced.
+
+The next implementation sub-block is L02.7, covering
+final L02 regression validation and documentation.
 
 ## 7. L03 - Requests and correlation
 

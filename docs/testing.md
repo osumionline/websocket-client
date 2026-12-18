@@ -287,7 +287,8 @@ Lifecycle regression tests additionally cover:
 
 L02.5 adds 50 unit tests.
 
-The runtime contains 140 passing unit tests across 14 files.
+At the end of L02.5, the runtime contained
+140 passing unit tests across 14 files.
 
 The tests use controlled transport implementations and
 deterministic lifecycle scenarios.
@@ -295,8 +296,75 @@ deterministic lifecycle scenarios.
 These results do not establish interoperability with
 real WebSocket servers.
 
-Comprehensive generation isolation, reentrancy and resource
-cleanup validation continue during L02.6 and L02.7.
+### 5.6. Implemented lifecycle hardening tests
+
+L02.6 introduces three additional client unit test suites:
+
+- `tests/unit/client/websocket-client-establishment-reentrancy.test.ts`.
+- `tests/unit/client/websocket-client-generation-isolation.test.ts`.
+- `tests/unit/client/websocket-client-lifecycle-hardening.test.ts`.
+
+Additional tests extend the existing suites:
+
+- `tests/unit/connection/resolve-connection-url.test.ts`.
+- `tests/unit/connection/connection-state-store.test.ts`.
+
+L02.6.A adds six tests covering:
+
+- Synchronous opening during listener registration.
+- Opening followed by listener registration failure.
+- Opening followed by closure during registration.
+- Reentrant opening during outgoing buffer inspection.
+- Reentrant opening followed by buffer inspection failure.
+- Cancellation of deferred opening.
+
+L02.6.B adds five tests covering:
+
+- Obsolete cleanup after a newer cancelled reconnection.
+- Reentrant lifecycle operations during listener removal.
+- Reentrant lifecycle operations during transport state inspection.
+- Obsolete transport and closing callbacks after replacement.
+- Late closure after a closing timeout.
+- Late URL provider rejection after explicit reconnection.
+
+L02.6.C adds seven tests covering:
+
+- Abort listener removal after successful URL resolution.
+- Callback detachment after cancellation.
+- Ignored late provider fulfillment and rejection.
+- Cleanup when a provider promise never settles.
+- Cancellation during provider execution.
+- Subscription release during reentrant terminal notification.
+
+L02.6.D adds six tests covering:
+
+- Connection timeout despite interrupted provider abort event propagation.
+- Disconnection and disposal despite interrupted abort event propagation.
+- Synthetic abort events dispatched by a provider.
+- Cancelled URL resolution followed by synchronous replacement
+  opening and terminal disposal.
+- Disposal during outgoing buffer inspection.
+
+Tests verify relevant promise outcomes, immutable snapshots,
+transport listener counts and timer cleanup.
+
+Temporary Node.js diagnostics using WeakRef and explicit garbage
+collection were used to investigate reference retention.
+
+Garbage collection timing is implementation-dependent.
+
+The deterministic unit test suite does not require garbage
+collection to run at a specific time.
+
+L02.6 adds 24 unit tests.
+
+The runtime contains 164 passing unit tests across 17 files.
+
+Real WebSocket server interoperability and performance
+measurements remain pending.
+
+Final L02 regression validation and documentation
+continue during L02.7.
 
 ## 6. L03 - Correlation and request tests
 

@@ -392,10 +392,60 @@ A single timeout timer covers URL resolution and subsequent
 transport establishment.
 
 Successful attempt completion clears the timer without
-aborting the associated signal.
+aborting its cancellation signals.
 
 Raw provider failures and sensitive URL details are not
 included in public connection error messages.
+
+### 9.2. Provider callback cleanup and cancellation isolation
+
+L02.6 separates provider promise observation from the
+internal context responsible for URL resolution.
+
+An intermediate observer contains the active fulfillment
+and rejection callbacks.
+
+Resolution, rejection or cancellation removes the internal
+abort listener and clears both observer callback references.
+
+A provider promise that remains pending therefore does not
+need to retain the cancelled URL resolution context through
+these observer callbacks.
+
+Late provider fulfillment and rejection are still consumed
+without modifying the current connection.
+
+The runtime cannot force an independently owned provider
+promise to settle or release provider-owned resources.
+
+Each connection attempt uses independent internal and
+provider AbortControllers.
+
+The internal signal controls URL resolution and transport
+establishment cancellation.
+
+Only the provider signal is passed to the configured URL
+provider.
+
+Both controllers are associated with the same connection
+attempt and the same connection deadline.
+
+Cancellation and timeout notify the internal controller
+before notifying the provider controller.
+
+Both signals receive the corresponding cancellation reason.
+
+Provider abort listeners cannot suppress the internal
+cancellation notification through stopImmediatePropagation().
+
+Synthetic abort events dispatched on the provider signal
+do not cancel the internal connection attempt.
+
+Successful establishment releases the deadline without
+aborting either signal.
+
+These mechanisms require no additional timers, dependencies
+or public configuration.
 
 ## 10. Connection states
 
@@ -523,8 +573,29 @@ the final snapshot without being retained.
 
 Subsequent state updates cannot modify the disposed snapshot.
 
-Complete lifecycle reentrancy and resource cleanup
-validation continues during L02.6 and L02.7.
+L02.6 extends state subscription resource cleanup.
+
+Each active subscription owns references to its listener,
+last delivered snapshot and subscription collection.
+
+Explicit unsubscription removes the subscription and
+clears these references.
+
+The returned unsubscribe function remains idempotent.
+
+Retaining an inactive unsubscribe function no longer
+requires retaining its previous listener or collection.
+
+Terminal disposal releases the remaining active subscriptions
+after final snapshot publication.
+
+Late terminal subscriptions return an inactive unsubscribe
+function that does not retain the state store.
+
+Subscriptions explicitly removed during notification
+do not receive subsequent notifications.
+
+Final L02 regression validation remains subject to L02.7.
 
 ## 12. Lifecycle rules
 
@@ -837,8 +908,62 @@ Closing timeouts and exceptional transport cleanup do
 not guarantee termination of an underlying physical
 WebSocket connection.
 
-Comprehensive generation isolation, reentrancy and
-resource cleanup validation continues during L02.6.
+### 13.3. Implemented lifecycle hardening
+
+L02.6 strengthens connection establishment and lifecycle
+generation isolation.
+
+An open event received during synchronous listener
+registration is deferred until registration succeeds.
+
+The connected state is not published until the transport
+listener has been registered and its unsubscribe function
+has been obtained.
+
+Duplicate reentrant open events cannot establish one
+connection more than once.
+
+Closure, cancellation or registration failure before
+successful establishment prevents connected state
+publication.
+
+Outgoing buffer inspection is treated as a potentially
+reentrant transport operation.
+
+Connection context identity continues to protect transport
+event processing and asynchronous establishment operations.
+
+A separate lifecycle generation identifier uses a unique
+Symbol value whenever a new establishment or explicit
+reconnection operation is initiated.
+
+Repeated calls that share an existing operation do not
+initiate another lifecycle generation.
+
+An explicit reconnection changes lifecycle generation
+even when cancelled before creating a replacement transport.
+
+Resource release captures the current lifecycle generation
+before invalidating and releasing the connection.
+
+Cleanup cannot update the snapshot when a more recent
+lifecycle generation has been initiated.
+
+This also prevents obsolete lastCloseCode updates after
+a newer lifecycle generation has already published
+its own snapshot.
+
+URL resolution and state subscription cleanup are
+strengthened as described in sections 9.2 and 11.
+
+Joint regression tests cover synchronous replacement
+opening, obsolete provider results, reentrant disposal
+and independent provider cancellation signals.
+
+Resource cleanup remains best-effort where an external
+transport or provider owns the underlying resources.
+
+Final L02 regression validation remains subject to L02.7.
 
 ## 14. Default limits and timeouts
 

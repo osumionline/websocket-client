@@ -952,6 +952,108 @@ been validated.
 
 No packages have been published.
 
+## 2026-12-18 - L02.6 - Lifecycle hardening
+
+Repository: `osumionline/websocket-client`.
+
+Implementation commits:
+
+- L02.6.A: `5d9d653910a2450f360222454b47b1800a329d9be9e4127020d1a89e10043b5a`.
+- L02.6.B: `69736a7e8f71ca7c8a1b390a3763f3bddf7cb4955a0e5b597208ce9627b29736`.
+- L02.6.C: `e34a3a120401b3499593441466e627dd3d2d395b9bb131da92db707ced549832`.
+- L02.6.D: `02445f9cddcb0424ed163f9027bdb76bc5d8ffbf87a00cd3e1926281acb855ab`.
+- L02.6.D type import correction: `e55f983f1bac4102cde42a2199507460243dafb27d70296c593b871abfe9525d`.
+
+GitHub Actions workflow runs:
+
+- [L02.6.A](https://github.com/osumionline/websocket-client/actions/runs/50366161764).
+- [L02.6.B](https://github.com/osumionline/websocket-client/actions/runs/50369195568).
+- [L02.6.C](https://github.com/osumionline/websocket-client/actions/runs/50381615202).
+- [L02.6.D initial run](https://github.com/osumionline/websocket-client/actions/runs/50386776942).
+- [L02.6.D corrected run](https://github.com/osumionline/websocket-client/actions/runs/50387503531).
+
+The initial L02.6.D workflow failed linting in all four
+configured environments because a type-only test import
+was declared as a regular import.
+
+Repository checkout succeeded.
+
+The issue was corrected without modifying production code.
+
+All four implementation sub-blocks subsequently had
+successful workflow validation in all configured environments.
+
+Final cross-platform validation:
+
+| Environment               | Result |
+| ------------------------- | ------ |
+| Ubuntu / Node.js 24.15.0  | PASS   |
+| Ubuntu / Node.js 26.15.0  | PASS   |
+| Windows / Node.js 24.15.0 | PASS   |
+| Windows / Node.js 26.15.0 | PASS   |
+
+Repository checkout, dependency installation,
+formatting, linting, type checking, unit tests,
+build, coverage and package inspection passed.
+
+Coverage evolution:
+
+| Metric             | L02.6.A | L02.6.B | L02.6.C | L02.6.D |
+| ------------------ | ------- | ------- | ------- | ------- |
+| Test files         | 15      | 16      | 16      | 17      |
+| Passed tests       | 146     | 151     | 158     | 164     |
+| Statement coverage | 99.03%  | 99.04%  | 98.63%  | 98.63%  |
+| Branch coverage    | 97.90%  | 97.91%  | 97.08%  | 97.09%  |
+| Function coverage  | 100%    | 100%    | 100%    | 100%    |
+| Line coverage      | 99.03%  | 99.03%  | 98.62%  | 98.63%  |
+
+Twenty-four unit tests were added during L02.6.
+
+Final runtime component coverage:
+
+| Component                 | Statements | Branches | Functions | Lines  |
+| ------------------------- | ---------- | -------- | --------- | ------ |
+| websocket-client.ts       | 98.53%     | 97.41%   | 100%      | 98.52% |
+| connection-attempt.ts     | 100%       | 100%     | 100%      | 100%   |
+| connection-state-store.ts | 100%       | 100%     | 100%      | 100%   |
+| close-transport.ts        | 100%       | 100%     | 100%      | 100%   |
+| resolve-connection-url.ts | 93.75%     | 81.81%   | 100%      | 93.75% |
+
+Final package inspection:
+
+| Metric                | Result   |
+| --------------------- | -------- |
+| Package size          | 25.0 kB  |
+| Unpacked package size | 119.2 kB |
+| Packaged files        | 48       |
+
+All four final CI jobs produced identical test totals
+and coverage results.
+
+L02.6 validates establishment reentrancy, lifecycle generation
+isolation, URL resolution callback detachment, subscription
+resource cleanup and independent provider cancellation signals.
+
+Temporary Node.js diagnostics investigated reference retention
+using WeakRef and explicit garbage collection.
+
+These diagnostics are exploratory and do not establish
+deterministic garbage collection guarantees.
+
+No dependency or package version changes were introduced.
+
+No generator implementation changes were required.
+
+L02.6 is complete.
+
+Final L02 regression validation and documentation
+remain subject to L02.7.
+
+Real WebSocket server interoperability has not yet
+been validated.
+
+No packages have been published.
+
 ## Pending validation
 
 - Real WebSocket transport and lifecycle tests.
