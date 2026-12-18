@@ -242,6 +242,27 @@ Multiple application components may reuse the same client.
 
 A client does not maintain a global connection registry.
 
+### 7.1. Implemented client foundation
+
+L02.3 introduces the public `WebSocketClient` class.
+
+The constructor validates and normalizes its configuration
+using the configuration implementation introduced in L02.2.
+
+The normalized configuration and internal state store are
+encapsulated in an ECMAScript private field.
+
+Construction does not evaluate URL providers, create
+transports or establish physical connections.
+
+The initial public methods are:
+
+- `getSnapshot()`.
+- `subscribeState(listener)`.
+
+Lifecycle operations are introduced in subsequent L02
+implementation sub-blocks.
+
 ## 8. Configuration
 
 Configuration is supplied when constructing the client.
@@ -381,6 +402,75 @@ and subsequent state changes.
 Listeners must not be able to mutate internal client state.
 
 Avoid emitting redundant snapshots unnecessarily.
+
+### 11.1. Implemented connection snapshot contract
+
+L02.3 introduces the public `ConnectionState`,
+`ConnectionSnapshot` and `ConnectionStateListener` types.
+
+The initial snapshot contains:
+
+| Property           | Initial value  |
+| ------------------ | -------------- |
+| `state`            | `disconnected` |
+| `ready`            | `false`        |
+| `connectedAt`      | `null`         |
+| `reconnectAttempt` | `0`            |
+| `pendingRequests`  | `0`            |
+| `bufferedAmount`   | `0`            |
+| `lastCloseCode`    | `null`         |
+| `nextReconnectAt`  | `null`         |
+
+The `ready` property is derived from the logical state
+and is true only when the state is `connected`.
+
+Timestamps use Unix milliseconds.
+Unavailable timestamp and close code values use `null`.
+
+The internal `ConnectionStateStore` creates frozen
+snapshots and preserves previous snapshots unchanged.
+
+Updates that do not change any snapshot property reuse
+the current snapshot and do not notify subscribers.
+
+Metadata changes may produce notifications without
+a logical state transition.
+
+The state store is not exported through the public
+package entry point.
+
+### 11.2. Implemented state subscription behavior
+
+State listeners receive the current snapshot synchronously
+when subscribing.
+
+Each registration represents an independent subscription.
+
+The returned unsubscribe function is idempotent.
+
+Listener return values are not used to manage the
+connection lifecycle.
+
+Synchronous listener exceptions and asynchronous listener
+rejections are isolated and do not interrupt notification
+of unrelated listeners.
+
+Listener failures are currently suppressed without logging
+or diagnostic reporting.
+
+During a reentrant update, publication of a superseded
+snapshot stops and publication continues with the latest
+snapshot.
+
+Intermediate snapshots may therefore be skipped by some
+listeners during reentrant updates.
+
+Subscription removal and registration during notification
+are handled without duplicate or obsolete delivery.
+
+The complete lifecycle reentrancy, disposal and resource
+cleanup behavior remains subject to subsequent L02
+implementation and validation.
 
 ## 12. Lifecycle rules
 

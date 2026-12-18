@@ -147,6 +147,39 @@ Actual URL resolution, connection deadlines and lifecycle
 error behavior remain subject to subsequent implementation
 and testing.
 
+### 5.3. Implemented connection state unit tests
+
+L02.3 introduces two additional unit test suites:
+
+- `tests/unit/connection/connection-state-store.test.ts`.
+- `tests/unit/client/websocket-client.test.ts`.
+
+The connection state store suite contains nine tests covering:
+
+- Immutable initial snapshots.
+- Immediate delivery of the current snapshot.
+- Snapshot changes without mutation of previous snapshots.
+- Suppression of redundant notifications.
+- Metadata changes without logical state transitions.
+- Independent subscriptions and idempotent unsubscription.
+- Isolation of synchronous and asynchronous listener failures.
+- Reentrant snapshot updates.
+- Subscription changes during notification.
+
+The public client suite contains six tests covering:
+
+- Construction without creating a physical connection.
+- State observation without creating a physical connection.
+- Deferred evaluation of asynchronous URL providers.
+- Invalid configuration rejection.
+- Snapshot immutability and sensitive configuration isolation.
+- Independence of client instances.
+
+These tests do not establish physical WebSocket connections.
+
+Lifecycle operations and their concurrency behavior remain
+subject to subsequent implementation and testing.
+
 ## 6. L03 - Correlation and request tests
 
 Validate:

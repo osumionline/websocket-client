@@ -188,8 +188,20 @@ The initial cross-platform CI matrix has been successfully
 executed in both repositories after resolving the
 SHA-256 repository checkout issue.
 
-The next implementation sub-block is L02.3, covering
-connection state and observable state snapshots.
+L02.3 is complete.
+
+The public WebSocketClient class validates and encapsulates
+its configuration without establishing a physical connection.
+
+The runtime provides logical connection states, immutable
+state snapshots and framework-independent state observations.
+
+State subscriptions immediately receive the current snapshot,
+support independent unsubscription and isolate listener failures.
+
+The next implementation sub-block is L02.4, covering
+connection establishment, asynchronous URL resolution
+and connection timeouts.
 
 Connection orchestration and generation isolation are
 not yet implemented.

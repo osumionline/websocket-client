@@ -689,6 +689,89 @@ P001 and P002 are complete.
 
 No packages have been published.
 
+## 2026-12-18 - L02.3 - Connection state
+
+Status: PASS.
+
+Source: Maintainer-reported local validation,
+GitHub repository inspection and GitHub Actions logs.
+
+Repository: websocket-client.
+
+Implementation revision:
+
+- `1a910cbb59cb645159f7f23c60fd412626ed27590cfb713b02ba5be48c5ca952`
+
+Implemented:
+
+- Public WebSocketClient class.
+- Logical connection state types.
+- Immutable connection snapshots.
+- Framework-independent state subscriptions.
+- Immediate delivery of the current snapshot.
+- Independent subscriptions and idempotent unsubscription.
+- Redundant snapshot suppression.
+- Synchronous and asynchronous listener failure isolation.
+- Initial reentrant state notification handling.
+- Private runtime configuration encapsulation.
+
+The constructor, snapshot access and state subscriptions
+do not establish physical connections or evaluate
+asynchronous URL providers.
+
+The implementation adds 15 unit tests:
+
+| Test suite              | Cases |
+| ----------------------- | ----- |
+| Connection state store  | 9     |
+| Public WebSocket client | 6     |
+| New tests               | 15    |
+| Total runtime tests     | 55    |
+
+Workflow run:
+
+- [websocket-client](https://github.com/osumionline/websocket-client/actions/runs/50250748093)
+
+| Environment               | Result |
+| ------------------------- | ------ |
+| Ubuntu / Node.js 24.15.0  | PASS   |
+| Ubuntu / Node.js 26.15.0  | PASS   |
+| Windows / Node.js 24.15.0 | PASS   |
+| Windows / Node.js 26.15.0 | PASS   |
+
+All four jobs completed successfully.
+
+Repository checkout verification, dependency installation,
+formatting, linting, type checking, unit tests, build,
+coverage and package content inspection passed.
+
+All four environments produced the same results:
+
+| Metric                | Result  |
+| --------------------- | ------- |
+| Test files            | 6       |
+| Passed tests          | 55      |
+| Statement coverage    | 99.23%  |
+| Branch coverage       | 97.59%  |
+| Function coverage     | 100%    |
+| Line coverage         | 99.22%  |
+| Package size          | 12.9 kB |
+| Unpacked package size | 52.7 kB |
+| Packaged files        | 36      |
+
+Both executable implementation files introduced during
+L02.3 achieved 100% coverage in all four categories.
+
+No dependency or package version changes were introduced.
+
+L02.3 is complete.
+
+Actual connection establishment, connection timeouts,
+lifecycle transitions and generation isolation remain
+pending.
+
+No packages have been published.
+
 ## Pending validation
 
 - Real WebSocket transport and lifecycle tests.

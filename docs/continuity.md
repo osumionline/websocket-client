@@ -70,7 +70,10 @@ object format.
 Both repositories have successfully executed the
 complete initial cross-platform CI matrix.
 
-The next implementation block is L02.3.
+L02.3 connection state and observable state snapshots
+were completed and reviewed on 2026-12-18.
+
+The next implementation block is L02.4.
 
 ## 4. Current implementation state
 
@@ -87,10 +90,14 @@ L02.2 implements connection configuration normalization,
 URL and subprotocol validation, timeout configuration
 and the initial typed error hierarchy.
 
+L02.3 introduces the public WebSocketClient class,
+logical connection state types, immutable state snapshots
+and framework-independent state subscriptions.
+
 Connection lifecycle orchestration, request correlation,
 event handling and RxJS integration remain to be implemented.
 
-The next implementation sub-block is L02.3.
+The next implementation sub-block is L02.4.
 
 ### asyncapi-to-angular
 
@@ -115,8 +122,8 @@ The proposed implementation sequence is:
 | --------- | ------------------------------------------------------------------- |
 | L02.1     | Transport interfaces and deterministic test transport (complete)    |
 | L02.2     | Connection configuration and lifecycle error foundations (complete) |
-| L02.3     | Connection state and observable state snapshots (next)              |
-| L02.4     | Connect, asynchronous URL resolution and timeout                    |
+| L02.3     | Connection state and observable state snapshots (complete)          |
+| L02.4     | Connect, asynchronous URL resolution and timeout (next)             |
 | L02.5     | Disconnect, explicit reconnect and disposal                         |
 | L02.6     | Generation isolation, reentrancy and resource cleanup               |
 | L02.7     | L02 regression validation and documentation                         |

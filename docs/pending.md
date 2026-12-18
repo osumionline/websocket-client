@@ -59,6 +59,16 @@ and configuration errors as part of P008.
 The remaining lifecycle and request error behavior
 will be implemented and validated during L02 and L03.
 
+L02.3 implements the public connection state types,
+immutable snapshots and state subscriptions.
+
+Initial reentrant state notification behavior has been
+implemented and tested.
+
+P005 and P006 remain open until the actual lifecycle
+transition and concurrency rules have been implemented
+and validated.
+
 The architecture documentation contains the agreed design
 constraints and proposed defaults.
 
