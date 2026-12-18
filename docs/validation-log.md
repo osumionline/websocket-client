@@ -772,6 +772,103 @@ pending.
 
 No packages have been published.
 
+## 2026-12-18 - L02.4 - Connection establishment
+
+Status: PASS.
+
+Source: Maintainer-reported local validation,
+GitHub repository inspection and GitHub Actions logs.
+
+Repository: websocket-client.
+
+Implementation revisions:
+
+- L02.4.A:
+  `a88793cfd50aaeb0c2cef91aa58ebf6d0363c55e6f80dba72078b8ce07f48002`
+- L02.4.B:
+  `2c79c69be50b811e1c56edda10eee41a6c3777423944b3f5f03b6bdb02361f12`
+- L02.4.C:
+  `2c7b16f39c0e9488d7803d220ac51cd9ce30e2a2646da0d3073a33d350eb6a71`
+
+Implemented:
+
+- Internal connection attempt abstraction.
+- Shared connection establishment timeout.
+- Abort-aware asynchronous URL resolution.
+- Public connect() method.
+- Concurrent connection attempt reuse.
+- Transport factory integration.
+- Connection establishment state transitions.
+- Connection metadata updates.
+- Initial connection generation isolation.
+- Best-effort transport cleanup.
+- Reentrant connection establishment regression coverage.
+- Sanitized connection establishment errors.
+
+The implementation adds 35 unit tests:
+
+| Sub-block | New tests | Total tests |
+| --------- | --------- | ----------- |
+| L02.4.A   | 15        | 70          |
+| L02.4.B   | 10        | 80          |
+| L02.4.C   | 10        | 90          |
+
+Workflow runs:
+
+- [L02.4.A](https://github.com/osumionline/websocket-client/actions/runs/50262751706)
+- [L02.4.B](https://github.com/osumionline/websocket-client/actions/runs/50264700272)
+- [L02.4.C](https://github.com/osumionline/websocket-client/actions/runs/50304483310)
+
+All three workflow runs completed successfully
+in all four configured environments.
+
+Final cross-platform validation:
+
+| Environment               | Result |
+| ------------------------- | ------ |
+| Ubuntu / Node.js 24.15.0  | PASS   |
+| Ubuntu / Node.js 26.15.0  | PASS   |
+| Windows / Node.js 24.15.0 | PASS   |
+| Windows / Node.js 26.15.0 | PASS   |
+
+Repository checkout, dependency installation,
+formatting, linting, type checking, unit tests,
+build, coverage and package inspection passed.
+
+Coverage evolution:
+
+| Metric             | L02.4.A | L02.4.B | L02.4.C |
+| ------------------ | ------- | ------- | ------- |
+| Test files         | 8       | 9       | 10      |
+| Passed tests       | 70      | 80      | 90      |
+| Statement coverage | 99.40%  | 95.27%  | 97.65%  |
+| Branch coverage    | 97.97%  | 92.08%  | 95.03%  |
+| Function coverage  | 100%    | 100%    | 100%    |
+| Line coverage      | 99.40%  | 95.25%  | 97.64%  |
+
+Final package inspection:
+
+| Metric                | Result  |
+| --------------------- | ------- |
+| Package size          | 19.2 kB |
+| Unpacked package size | 81.8 kB |
+| Packaged files        | 42      |
+
+All four final CI jobs produced identical test totals
+and coverage results.
+
+No dependency or package version changes were introduced.
+
+L02.4 is complete.
+
+Explicit disconnection, reconnection, disposal and
+comprehensive lifecycle resource cleanup remain pending.
+
+Real WebSocket server interoperability has not yet
+been validated.
+
+No packages have been published.
+
 ## Pending validation
 
 - Real WebSocket transport and lifecycle tests.

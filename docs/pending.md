@@ -33,8 +33,8 @@ diagnostic evidence and successful workflow runs.
 | ---- | ----------------------------------------- | ------- | ----------- |
 | P003 | Final transport interfaces                | L02     | Completed   |
 | P004 | Deterministic fake transport              | L02     | Completed   |
-| P005 | Exact connection transition rules         | L02     | Open        |
-| P006 | Lifecycle concurrency behavior            | L02     | Open        |
+| P005 | Exact connection transition rules         | L02     | In progress |
+| P006 | Lifecycle concurrency behavior            | L02     | In progress |
 | P007 | Closing timeout and cleanup semantics     | L02     | Open        |
 | P008 | Public runtime error interfaces           | L02/L03 | In progress |
 | P009 | Correlation identifier collision policy   | L03     | Open        |
@@ -65,9 +65,21 @@ immutable snapshots and state subscriptions.
 Initial reentrant state notification behavior has been
 implemented and tested.
 
-P005 and P006 remain open until the actual lifecycle
-transition and concurrency rules have been implemented
-and validated.
+L02.4 partially implements P005 and P006 through
+connection establishment transitions, shared connection
+attempts, reentrant connection handling and initial
+connection generation isolation.
+
+Both items remain in progress until disconnection,
+reconnection, disposal and complete lifecycle
+concurrency behavior have been validated.
+
+P007 remains open until closing timeout and resource
+cleanup semantics have been implemented and verified.
+
+P008 remains in progress. URL resolution failures,
+connection establishment failures and connection
+timeouts are now implemented and tested.
 
 The architecture documentation contains the agreed design
 constraints and proposed defaults.

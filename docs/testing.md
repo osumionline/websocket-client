@@ -143,9 +143,9 @@ L02.2 adds 15 unit tests covering:
 Configuration validation does not establish a connection
 or execute asynchronous URL providers.
 
-Actual URL resolution, connection deadlines and lifecycle
-error behavior remain subject to subsequent implementation
-and testing.
+URL resolution, connection deadlines and the initial
+connection establishment error behavior are covered by
+the L02.4 tests described below.
 
 ### 5.3. Implemented connection state unit tests
 
@@ -177,8 +177,62 @@ The public client suite contains six tests covering:
 
 These tests do not establish physical WebSocket connections.
 
-Lifecycle operations and their concurrency behavior remain
-subject to subsequent implementation and testing.
+Connection establishment and its initial concurrency
+behavior are covered by the L02.4 tests.
+
+### 5.4. Implemented connection establishment tests
+
+L02.4 introduces four additional unit test suites:
+
+- `tests/unit/connection/connection-attempt.test.ts`.
+- `tests/unit/connection/resolve-connection-url.test.ts`.
+- `tests/unit/client/websocket-client-connect.test.ts`.
+- `tests/unit/client/websocket-client-connect-regression.test.ts`.
+
+The connection attempt and URL resolution suites contain
+15 tests covering:
+
+- Connection attempt deadline management.
+- Idempotent attempt settlement.
+- Abort signal propagation.
+- Static and asynchronous URL resolution.
+- URL validation.
+- Sanitized URL provider failures.
+- Cancellation while resolving a URL.
+- Ignoring late provider fulfillment and rejection.
+
+The public connection establishment suite contains
+10 tests covering the initial connect() lifecycle,
+shared connection attempts, connection timeouts,
+transport failures and state snapshot updates.
+
+The connection establishment regression suite contains
+10 additional tests covering:
+
+- Late URL provider fulfillment and rejection.
+- Obsolete events from timed-out transports.
+- Duplicate lifecycle events.
+- Messages received before protocol processing is implemented.
+- Shared connection failures and reentrant retries.
+- Transport listener registration failures.
+- Exceptions during listener removal and transport closure.
+- Outgoing buffer inspection failures.
+- Transport closure during listener registration.
+- Reentrant closure during outgoing buffer inspection.
+
+The regression suite verifies that an invalidated connection
+cannot become the current connected transport again.
+
+L02.4 adds 35 unit tests in total, resulting in
+90 passing tests across 10 test files.
+
+Tests use controlled providers, deterministic transports
+and simulated lifecycle events. They do not demonstrate
+real WebSocket server interoperability.
+
+Explicit disconnection, reconnection, disposal, closing
+timeouts and complete lifecycle resource cleanup remain
+subject to subsequent L02 implementation and testing.
 
 ## 6. L03 - Correlation and request tests
 

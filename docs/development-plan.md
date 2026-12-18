@@ -199,12 +199,33 @@ state snapshots and framework-independent state observations.
 State subscriptions immediately receive the current snapshot,
 support independent unsubscription and isolate listener failures.
 
-The next implementation sub-block is L02.4, covering
-connection establishment, asynchronous URL resolution
-and connection timeouts.
+L02.4 is complete.
 
-Connection orchestration and generation isolation are
-not yet implemented.
+The implementation was divided into three independently
+validated sub-blocks:
+
+- L02.4.A: Connection attempt deadlines and URL resolution.
+- L02.4.B: Public connection establishment.
+- L02.4.C: Connection establishment regression coverage.
+
+The public connect() method reuses concurrent connection
+attempts and establishes transports through the configured
+transport factory.
+
+A single connection timeout covers asynchronous URL resolution
+and transport establishment.
+
+Failed connection attempts are invalidated before cleanup.
+Obsolete asynchronous results and transport callbacks cannot
+modify the current connection.
+
+The runtime contains 90 passing unit tests.
+
+The next implementation sub-block is L02.5, covering
+explicit disconnection, reconnection and disposal.
+
+Complete lifecycle concurrency, closing timeout behavior
+and resource cleanup remain subject to L02.5 through L02.7.
 
 ## 7. L03 - Requests and correlation
 

@@ -260,8 +260,17 @@ The initial public methods are:
 - `getSnapshot()`.
 - `subscribeState(listener)`.
 
-Lifecycle operations are introduced in subsequent L02
-implementation sub-blocks.
+L02.4 additionally implements the public method:
+
+- `connect(): Promise<void>`.
+
+Connection establishment is initiated explicitly.
+
+Construction, snapshot access and state subscriptions
+continue to require no physical WebSocket connection.
+
+The remaining public lifecycle operations are introduced
+during L02.5.
 
 ## 8. Configuration
 
@@ -351,6 +360,34 @@ requirements into the runtime.
 
 Consumers are responsible for obtaining fresh credentials when
 required.
+
+### 9.1. Implemented URL resolution
+
+L02.4 introduces an internal connection attempt abstraction
+with an AbortController and a connection timeout timer.
+
+Static URLs and asynchronous URL providers are evaluated
+after connection establishment has been requested.
+
+URL provider results are validated before transport creation.
+
+The URL resolution operation observes the abort signal and
+rejects when the associated attempt is cancelled or times out.
+
+An asynchronous provider does not have to settle its own
+promise before the client can abandon the attempt.
+
+Late provider results and rejections are consumed without
+modifying the current connection.
+
+A single timeout timer covers URL resolution and subsequent
+transport establishment.
+
+Successful attempt completion clears the timer without
+aborting the associated signal.
+
+Raw provider failures and sensitive URL details are not
+included in public connection error messages.
 
 ## 10. Connection states
 
@@ -488,6 +525,53 @@ A failed connection attempt rejects the corresponding promise.
 A connection attempt must settle within the configured timeout,
 subject to the execution environment's scheduling limitations.
 
+#### 12.1.1. Implemented connection establishment
+
+The public connect() method is not declared async, allowing
+concurrent callers to receive the same pending promise.
+
+The connection attempt is registered before publication of
+the connecting state, allowing reentrant connect() calls
+to reuse the current attempt.
+
+Calling connect() on an already connected client does not
+create another transport.
+
+The implemented establishment sequence is:
+
+1. Register the connection attempt.
+2. Publish the connecting state.
+3. Resolve and validate the connection URL.
+4. Create the transport using the configured factory.
+5. Register transport lifecycle listeners.
+6. Wait for successful transport establishment.
+7. Update connection metadata and publish the connected state.
+
+The connected state is not published until transport
+establishment has been confirmed.
+
+Transport closure or failure during establishment invalidates
+the attempt and rejects its shared connection promise.
+
+The connection timestamp and connected transport metadata
+are maintained as part of the immutable state snapshot.
+
+A connection loss clears the active connection timestamp.
+
+The last observed close code is updated only when an actual
+transport close event provides that information.
+
+Transport errors after establishment invalidate the current
+connection and trigger best-effort resource cleanup.
+
+No automatic reconnection is performed.
+
+Incoming transport messages are not processed as application
+messages during L02.
+
+Request handling, protocol processing and connection loss
+diagnostics are implemented during subsequent blocks.
+
 ### 12.2. Disconnect
 
 Calling `disconnect()` cancels active connection attempts and
@@ -557,6 +641,41 @@ inactive and isolated from the current client.
 
 Do not promise that native transports can always be physically
 terminated immediately.
+
+### 13.1. Implemented establishment isolation
+
+L02.4 associates each attempt with a distinct internal
+connection context.
+
+Transport callbacks and asynchronous establishment operations
+verify that their context is still current before modifying
+the client.
+
+A failed connection is invalidated before listener removal,
+best-effort transport closure and state notification.
+
+Obsolete callbacks cannot restore a previous connection,
+even when captured by an external transport implementation.
+
+The current connection is checked again after potentially
+reentrant transport operations, including outgoing buffer
+inspection.
+
+A synchronous close event during listener registration
+does not leave an invalidated connection active.
+
+Exceptions from listener removal or transport closure do not
+restore an invalidated connection or prevent its logical
+failure from being reported.
+
+A custom transport that throws during cleanup cannot be
+guaranteed to release its physical resources.
+
+Establishment failure does not wait for a transport
+closing handshake.
+
+Explicit closing deadlines and comprehensive lifecycle
+resource cleanup remain subject to L02.5 and L02.6.
 
 ## 14. Default limits and timeouts
 
@@ -1133,8 +1252,22 @@ The implemented initial lifecycle error codes are:
 - `CLOSING_TIMEOUT`.
 - `TRANSPORT_CLOSE_FAILED`.
 
-Lifecycle error behavior is implemented in subsequent
-L02 sub-blocks.
+L02.4 implements connection establishment behavior for:
+
+- `URL_RESOLUTION_FAILED`.
+- `CONNECTION_FAILED`.
+- `CONNECTION_TIMEOUT`.
+
+Internal attempt cancellation support also prepares
+the `CONNECTION_CANCELLED` error for explicit lifecycle
+operations.
+
+Public disconnection, reconnection and disposal errors
+remain subject to subsequent L02 implementation.
+
+Exceptions from URL providers and custom transports
+are normalized into sanitized public errors where
+connection establishment fails.
 
 The final error code set is refined and tested during implementation.
 

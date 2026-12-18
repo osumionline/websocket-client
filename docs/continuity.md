@@ -73,7 +73,11 @@ complete initial cross-platform CI matrix.
 L02.3 connection state and observable state snapshots
 were completed and reviewed on 2026-12-18.
 
-The next implementation block is L02.4.
+L02.4 connection establishment, asynchronous URL resolution
+and connection timeouts were completed and reviewed
+on 2026-12-18.
+
+The next implementation block is L02.5.
 
 ## 4. Current implementation state
 
@@ -94,10 +98,22 @@ L02.3 introduces the public WebSocketClient class,
 logical connection state types, immutable state snapshots
 and framework-independent state subscriptions.
 
-Connection lifecycle orchestration, request correlation,
-event handling and RxJS integration remain to be implemented.
+L02.4 implements public connection establishment through
+connect(), asynchronous URL resolution, connection deadlines,
+shared connection attempts, transport lifecycle listeners
+and initial generation isolation.
 
-The next implementation sub-block is L02.4.
+Connection establishment failures invalidate the affected
+connection and attempt to release the associated resources.
+
+Regression tests cover obsolete callbacks, reentrant operations
+and exceptional custom transport behavior.
+
+Explicit disconnection, reconnection, disposal, complete
+lifecycle cleanup, request correlation, event handling and
+RxJS integration remain to be implemented.
+
+The next implementation sub-block is L02.5.
 
 ### asyncapi-to-angular
 
@@ -123,8 +139,8 @@ The proposed implementation sequence is:
 | L02.1     | Transport interfaces and deterministic test transport (complete)    |
 | L02.2     | Connection configuration and lifecycle error foundations (complete) |
 | L02.3     | Connection state and observable state snapshots (complete)          |
-| L02.4     | Connect, asynchronous URL resolution and timeout (next)             |
-| L02.5     | Disconnect, explicit reconnect and disposal                         |
+| L02.4     | Connect, asynchronous URL resolution and timeout (complete)         |
+| L02.5     | Disconnect, explicit reconnect and disposal (next)                  |
 | L02.6     | Generation isolation, reentrancy and resource cleanup               |
 | L02.7     | L02 regression validation and documentation                         |
 
