@@ -389,6 +389,11 @@ export default class WebSocketClient {
     return new Promise<void>((resolve: () => void, reject: (reason: Error) => void): void => {
       const signal: AbortSignal = connection.attempt.signal;
 
+      let deferredOpen: boolean = false;
+      let handlingOpen: boolean = false;
+
+      const hasDeferredOpen = (): boolean => deferredOpen;
+
       const fail = (error: WebSocketClientError, closeCode: number | null = null): void => {
         signal.removeEventListener('abort', handleAbort);
 
@@ -399,6 +404,58 @@ export default class WebSocketClient {
 
       const handleAbort = (): void => {
         fail(createConnectionAbortError(signal));
+      };
+
+      const handleOpen = (): void => {
+        if (
+          handlingOpen ||
+          connection.pending === undefined ||
+          !this.#isCurrentConnection(connection)
+        ) {
+          return;
+        }
+
+        if (connection.unsubscribe === undefined) {
+          deferredOpen = true;
+
+          return;
+        }
+
+        handlingOpen = true;
+
+        if (signal.aborted) {
+          handleAbort();
+
+          return;
+        }
+
+        let bufferedAmount: number;
+
+        try {
+          bufferedAmount = transport.bufferedAmount;
+        } catch {
+          fail(createConnectionError());
+
+          return;
+        }
+
+        if (!this.#isCurrentConnection(connection)) {
+          return;
+        }
+
+        signal.removeEventListener('abort', handleAbort);
+
+        connection.attempt.finish();
+
+        connection.pending = undefined;
+
+        this.#context.stateStore.update({
+          state: 'connected',
+          connectedAt: Date.now(),
+          bufferedAmount,
+        });
+
+        resolve();
       };
 
       if (signal.aborted) {
@@ -428,43 +485,10 @@ export default class WebSocketClient {
           }
 
           switch (event.type) {
-            case 'open': {
-              if (signal.aborted) {
-                handleAbort();
-
-                return;
-              }
-
-              let bufferedAmount: number;
-
-              try {
-                bufferedAmount = transport.bufferedAmount;
-              } catch {
-                fail(createConnectionError());
-
-                return;
-              }
-
-              if (!this.#isCurrentConnection(connection)) {
-                return;
-              }
-
-              signal.removeEventListener('abort', handleAbort);
-
-              connection.attempt.finish();
-
-              connection.pending = undefined;
-
-              this.#context.stateStore.update({
-                state: 'connected',
-                connectedAt: Date.now(),
-                bufferedAmount,
-              });
-
-              resolve();
+            case 'open':
+              handleOpen();
 
               return;
-            }
 
             case 'error':
               fail(createConnectionError());
@@ -481,10 +505,16 @@ export default class WebSocketClient {
           }
         });
 
-        if (this.#isCurrentConnection(connection)) {
-          connection.unsubscribe = unsubscribe;
-        } else {
+        if (!this.#isCurrentConnection(connection)) {
           safelyUnsubscribe(unsubscribe);
+
+          return;
+        }
+
+        connection.unsubscribe = unsubscribe;
+
+        if (hasDeferredOpen()) {
+          handleOpen();
         }
       } catch {
         fail(createConnectionError());
