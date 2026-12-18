@@ -1,6 +1,12 @@
+import { ConnectionAttempt, createConnectionAbortError } from '../connection/connection-attempt.js';
+
 import ConnectionStateStore from '../connection/connection-state-store.js';
 
 import normalizeConnectionConfig from '../connection/normalize-connection-config.js';
+
+import resolveConnectionUrl from '../connection/resolve-connection-url.js';
+
+import { WebSocketClientError } from '../errors/websocket-client-error.js';
 
 import type {
   ConnectionSnapshot,
@@ -12,10 +18,36 @@ import type {
   WebSocketClientConfig,
 } from '../connection/websocket-client-config.js';
 
+import type { TransportEvent, WebSocketTransport } from '../transport/websocket-transport.js';
+
+interface ClientConnection {
+  readonly attempt: ConnectionAttempt;
+
+  pending: Promise<void> | undefined;
+
+  transport: WebSocketTransport | undefined;
+
+  unsubscribe: (() => void) | undefined;
+}
+
 interface ClientContext {
   readonly config: NormalizedConnectionConfig;
 
   readonly stateStore: ConnectionStateStore;
+
+  connection: ClientConnection | undefined;
+}
+
+function createConnectionError(): WebSocketClientError {
+  return new WebSocketClientError('CONNECTION_FAILED', 'WebSocket connection attempt failed.');
+}
+
+function safelyUnsubscribe(unsubscribe: (() => void) | undefined): void {
+  try {
+    unsubscribe?.();
+  } catch {
+    // Cleanup failures must not prevent logical connection invalidation.
+  }
 }
 
 export default class WebSocketClient {
@@ -25,6 +57,7 @@ export default class WebSocketClient {
     this.#context = {
       config: normalizeConnectionConfig(config),
       stateStore: new ConnectionStateStore(),
+      connection: undefined,
     };
   }
 
@@ -34,5 +67,214 @@ export default class WebSocketClient {
 
   subscribeState(listener: ConnectionStateListener): () => void {
     return this.#context.stateStore.subscribe(listener);
+  }
+
+  connect(): Promise<void> {
+    const current: ClientConnection | undefined = this.#context.connection;
+
+    if (current !== undefined) {
+      return current.pending ?? Promise.resolve();
+    }
+
+    const connection: ClientConnection = {
+      attempt: new ConnectionAttempt(this.#context.config.connectionTimeoutMs),
+      pending: undefined,
+      transport: undefined,
+      unsubscribe: undefined,
+    };
+
+    const pending: Promise<void> = Promise.resolve().then((): Promise<void> =>
+      this.#establishConnection(connection),
+    );
+
+    connection.pending = pending;
+
+    this.#context.connection = connection;
+
+    this.#context.stateStore.update({
+      state: 'connecting',
+      connectedAt: null,
+      bufferedAmount: 0,
+    });
+
+    return pending;
+  }
+
+  async #establishConnection(connection: ClientConnection): Promise<void> {
+    try {
+      const url: string = await resolveConnectionUrl(
+        this.#context.config.url,
+        connection.attempt.signal,
+      );
+
+      if (connection.attempt.signal.aborted) {
+        throw createConnectionAbortError(connection.attempt.signal);
+      }
+
+      let transport: WebSocketTransport;
+
+      try {
+        transport = this.#context.config.transportFactory(url, this.#context.config.protocols);
+      } catch {
+        throw createConnectionError();
+      }
+
+      connection.transport = transport;
+
+      await this.#waitForTransport(connection, transport);
+    } catch (error: unknown) {
+      this.#releaseConnection(connection);
+
+      throw error instanceof WebSocketClientError ? error : createConnectionError();
+    }
+  }
+
+  #waitForTransport(connection: ClientConnection, transport: WebSocketTransport): Promise<void> {
+    return new Promise<void>((resolve: () => void, reject: (reason: Error) => void): void => {
+      const signal: AbortSignal = connection.attempt.signal;
+
+      const fail = (error: WebSocketClientError, closeCode: number | null = null): void => {
+        signal.removeEventListener('abort', handleAbort);
+
+        this.#releaseConnection(connection, closeCode);
+
+        reject(error);
+      };
+
+      const handleAbort = (): void => {
+        fail(createConnectionAbortError(signal));
+      };
+
+      if (signal.aborted) {
+        handleAbort();
+
+        return;
+      }
+
+      signal.addEventListener('abort', handleAbort, {
+        once: true,
+      });
+
+      try {
+        const unsubscribe: () => void = transport.subscribe((event: TransportEvent): void => {
+          if (!this.#isCurrentConnection(connection)) {
+            return;
+          }
+
+          if (connection.pending === undefined) {
+            if (event.type === 'close') {
+              this.#releaseConnection(connection, event.code);
+            } else if (event.type === 'error') {
+              this.#releaseConnection(connection);
+            }
+
+            return;
+          }
+
+          switch (event.type) {
+            case 'open': {
+              if (signal.aborted) {
+                handleAbort();
+
+                return;
+              }
+
+              let bufferedAmount: number;
+
+              try {
+                bufferedAmount = transport.bufferedAmount;
+              } catch {
+                fail(createConnectionError());
+
+                return;
+              }
+
+              signal.removeEventListener('abort', handleAbort);
+
+              connection.attempt.finish();
+
+              connection.pending = undefined;
+
+              this.#context.stateStore.update({
+                state: 'connected',
+                connectedAt: Date.now(),
+                bufferedAmount,
+              });
+
+              resolve();
+
+              return;
+            }
+
+            case 'error':
+              fail(createConnectionError());
+
+              return;
+
+            case 'close':
+              fail(createConnectionError(), event.code);
+
+              return;
+
+            case 'message':
+              return;
+          }
+        });
+
+        if (this.#isCurrentConnection(connection)) {
+          connection.unsubscribe = unsubscribe;
+        } else {
+          safelyUnsubscribe(unsubscribe);
+        }
+      } catch {
+        fail(createConnectionError());
+      }
+    });
+  }
+
+  #isCurrentConnection(connection: ClientConnection | undefined): boolean {
+    return this.#context.connection === connection;
+  }
+
+  #releaseConnection(connection: ClientConnection, closeCode: number | null = null): void {
+    if (!this.#isCurrentConnection(connection)) {
+      return;
+    }
+
+    this.#context.connection = undefined;
+
+    connection.attempt.finish();
+
+    connection.pending = undefined;
+
+    const unsubscribe: (() => void) | undefined = connection.unsubscribe;
+
+    const transport: WebSocketTransport | undefined = connection.transport;
+
+    connection.unsubscribe = undefined;
+
+    connection.transport = undefined;
+
+    safelyUnsubscribe(unsubscribe);
+
+    if (transport !== undefined) {
+      try {
+        if (transport.readyState === 'connecting' || transport.readyState === 'open') {
+          transport.close();
+        }
+      } catch {
+        // A physical transport failure must not retain
+        // an invalid logical connection.
+      }
+    }
+
+    if (this.#isCurrentConnection(undefined)) {
+      this.#context.stateStore.update({
+        state: 'disconnected',
+        connectedAt: null,
+        bufferedAmount: 0,
+        lastCloseCode: closeCode ?? this.getSnapshot().lastCloseCode,
+      });
+    }
   }
 }
