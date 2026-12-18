@@ -869,6 +869,89 @@ been validated.
 
 No packages have been published.
 
+## 2026-12-18 - L02.5 - Explicit lifecycle operations
+
+Repository: `osumionline/websocket-client`.
+
+Implementation commits:
+
+- L02.5.A: `2faa8413c4ed80bd219728e16d3ae9e9b6d5f29f3b1d7e29d2483e1dc0cf3c06`.
+- L02.5.B: `aeee30a5a15a60097f04e9502f337919a96372ee42a0edfc65511351aeb17936`.
+- L02.5.C: `9460b4fb5877b2a65e0eff17c1894d6c6d1b96f0da519b270042b37e67195cba`.
+- L02.5.D: `37f586d090071f2e459d6a80c04d47cc514a71339bdedd75a47660f74c65e158`.
+
+GitHub Actions workflow runs:
+
+- [L02.5.A](https://github.com/osumionline/websocket-client/actions/runs/50312207920).
+- [L02.5.B](https://github.com/osumionline/websocket-client/actions/runs/50334968017).
+- [L02.5.C](https://github.com/osumionline/websocket-client/actions/runs/50359377796).
+- [L02.5.D](https://github.com/osumionline/websocket-client/actions/runs/50361089906).
+
+All four workflow runs completed successfully in all
+four configured environments.
+
+Final cross-platform validation:
+
+| Environment               | Result |
+| ------------------------- | ------ |
+| Ubuntu / Node.js 24.15.0  | PASS   |
+| Ubuntu / Node.js 26.15.0  | PASS   |
+| Windows / Node.js 24.15.0 | PASS   |
+| Windows / Node.js 26.15.0 | PASS   |
+
+Repository checkout, dependency installation,
+formatting, linting, type checking, unit tests,
+build, coverage and package inspection passed.
+
+Coverage evolution:
+
+| Metric             | L02.5.A | L02.5.B | L02.5.C | L02.5.D |
+| ------------------ | ------- | ------- | ------- | ------- |
+| Test files         | 11      | 12      | 13      | 14      |
+| Passed tests       | 102     | 114     | 128     | 140     |
+| Statement coverage | 97.54%  | 97.54%  | 97.75%  | 99%     |
+| Branch coverage    | 94.82%  | 95.16%  | 95.65%  | 97.82%  |
+| Function coverage  | 100%    | 100%    | 100%    | 100%    |
+| Line coverage      | 97.53%  | 97.52%  | 97.74%  | 98.99%  |
+
+Fifty unit tests were added during L02.5.
+
+Final runtime component coverage:
+
+| Component                 | Statements | Branches | Functions | Lines  |
+| ------------------------- | ---------- | -------- | --------- | ------ |
+| websocket-client.ts       | 98.39%     | 97.16%   | 100%      | 98.39% |
+| close-transport.ts        | 100%       | 100%     | 100%      | 100%   |
+| connection-state-store.ts | 100%       | 100%     | 100%      | 100%   |
+
+Final package inspection:
+
+| Metric                | Result   |
+| --------------------- | -------- |
+| Package size          | 23.9 kB  |
+| Unpacked package size | 112.8 kB |
+| Packaged files        | 48       |
+
+All four final CI jobs produced identical test totals
+and coverage results.
+
+L02.5.D introduces regression tests without modifying
+production runtime code.
+
+No dependency or package version changes were introduced.
+
+No generator implementation changes were required.
+
+L02.5 is complete.
+
+Comprehensive generation isolation, reentrancy and resource
+cleanup validation remain subject to L02.6 and L02.7.
+
+Real WebSocket server interoperability has not yet
+been validated.
+
+No packages have been published.
+
 ## Pending validation
 
 - Real WebSocket transport and lifecycle tests.

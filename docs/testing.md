@@ -230,9 +230,73 @@ Tests use controlled providers, deterministic transports
 and simulated lifecycle events. They do not demonstrate
 real WebSocket server interoperability.
 
-Explicit disconnection, reconnection, disposal, closing
-timeouts and complete lifecycle resource cleanup remain
-subject to subsequent L02 implementation and testing.
+### 5.5. Implemented explicit lifecycle operation tests
+
+L02.5 introduces four additional client unit test suites:
+
+- `tests/unit/client/websocket-client-disconnect.test.ts`.
+- `tests/unit/client/websocket-client-reconnect.test.ts`.
+- `tests/unit/client/websocket-client-dispose.test.ts`.
+- `tests/unit/client/websocket-client-lifecycle-regression.test.ts`.
+
+Additional terminal state behavior is tested in the
+existing connection state store suite.
+
+Explicit disconnection tests cover:
+
+- Idempotent disconnection.
+- Shared concurrent disconnection operations.
+- Cancellation of active connection attempts.
+- Closing state transitions.
+- Successful transport closing.
+- Transport closing timeouts.
+- Exceptional transport closing behavior.
+- Retention of state subscriptions.
+
+Explicit reconnection tests cover:
+
+- Reconnection from disconnected, connecting and connected states.
+- Shared concurrent connection and reconnection operations.
+- Closing the previous transport before creating a replacement.
+- Repeated asynchronous URL resolution.
+- Cancellation of active reconnection operations.
+- Independent connection and closing deadlines.
+- Closing failures that prevent replacement connections.
+
+Disposal tests cover:
+
+- Immediate prevention of new connection operations.
+- Idempotent disposal.
+- Disposal during other lifecycle operations.
+- Reuse of active closing operations.
+- Final disposed state notification.
+- State listener removal and terminal snapshot access.
+- Disposal completion following transport closing failures.
+
+Lifecycle regression tests additionally cover:
+
+- Reentrant lifecycle operations from state notifications.
+- Synchronous close events during listener registration.
+- Synchronous close events during transport state inspection.
+- Exceptions after successful synchronous closure.
+- Exceptional listener registration and removal.
+- Repeated connection and disconnection cycles.
+- Isolation between independent clients.
+- Disposal during transport factory execution.
+- Obsolete cleanup that must not overwrite newer lifecycle states.
+
+L02.5 adds 50 unit tests.
+
+The runtime contains 140 passing unit tests across 14 files.
+
+The tests use controlled transport implementations and
+deterministic lifecycle scenarios.
+
+These results do not establish interoperability with
+real WebSocket servers.
+
+Comprehensive generation isolation, reentrancy and resource
+cleanup validation continue during L02.6 and L02.7.
 
 ## 6. L03 - Correlation and request tests
 

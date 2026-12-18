@@ -35,7 +35,7 @@ diagnostic evidence and successful workflow runs.
 | P004 | Deterministic fake transport              | L02     | Completed   |
 | P005 | Exact connection transition rules         | L02     | In progress |
 | P006 | Lifecycle concurrency behavior            | L02     | In progress |
-| P007 | Closing timeout and cleanup semantics     | L02     | Open        |
+| P007 | Closing timeout and cleanup semantics     | L02     | In progress |
 | P008 | Public runtime error interfaces           | L02/L03 | In progress |
 | P009 | Correlation identifier collision policy   | L03     | Open        |
 | P010 | Pending request settlement implementation | L03     | Open        |
@@ -70,16 +70,32 @@ connection establishment transitions, shared connection
 attempts, reentrant connection handling and initial
 connection generation isolation.
 
-Both items remain in progress until disconnection,
-reconnection, disposal and complete lifecycle
-concurrency behavior have been validated.
+L02.5 extends P005 and P006 with explicit disconnection,
+reconnection, disposal and lifecycle coordination tests.
 
-P007 remains open until closing timeout and resource
-cleanup semantics have been implemented and verified.
+Both items remain in progress until comprehensive
+generation isolation, reentrancy and lifecycle concurrency
+validation has been completed during L02.6 and L02.7.
 
-P008 remains in progress. URL resolution failures,
-connection establishment failures and connection
-timeouts are now implemented and tested.
+P007 is in progress.
+
+Independent closing deadlines, closing error handling
+and initial lifecycle resource cleanup are implemented
+and tested.
+
+Comprehensive resource cleanup validation remains pending.
+
+Physical transport termination cannot be guaranteed
+after a closing timeout or exceptional transport failure.
+
+P008 remains in progress.
+
+URL resolution failures, connection establishment failures,
+connection timeouts, lifecycle cancellation, closing
+timeouts, transport closing failures and terminal client
+errors are implemented and tested.
+
+Request-related error behavior remains subject to L03.
 
 The architecture documentation contains the agreed design
 constraints and proposed defaults.

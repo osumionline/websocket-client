@@ -77,7 +77,11 @@ L02.4 connection establishment, asynchronous URL resolution
 and connection timeouts were completed and reviewed
 on 2026-12-18.
 
-The next implementation block is L02.5.
+L02.5 explicit disconnection, reconnection, disposal
+and lifecycle coordination regression coverage
+were completed and reviewed on 2026-12-18.
+
+The next implementation block is L02.6.
 
 ## 4. Current implementation state
 
@@ -109,11 +113,28 @@ connection and attempt to release the associated resources.
 Regression tests cover obsolete callbacks, reentrant operations
 and exceptional custom transport behavior.
 
-Explicit disconnection, reconnection, disposal, complete
-lifecycle cleanup, request correlation, event handling and
-RxJS integration remain to be implemented.
+L02.5 implements explicit disconnection, explicit
+reconnection and terminal disposal.
 
-The next implementation sub-block is L02.5.
+Concurrent lifecycle operations share or cancel existing
+operations according to their respective semantics.
+
+Closing deadlines, cancellation, terminal state handling
+and initial resource cleanup have been implemented.
+
+Dedicated regression tests cover interactions between
+lifecycle operations, reentrant callbacks, exceptional
+transports and repeated connection cycles.
+
+The runtime contains 140 passing unit tests.
+
+Comprehensive generation isolation, reentrancy validation
+and resource cleanup remain subject to L02.6 and L02.7.
+
+Request correlation, event handling and RxJS integration
+remain to be implemented in subsequent blocks.
+
+The next implementation sub-block is L02.6.
 
 ### asyncapi-to-angular
 
@@ -140,8 +161,8 @@ The proposed implementation sequence is:
 | L02.2     | Connection configuration and lifecycle error foundations (complete) |
 | L02.3     | Connection state and observable state snapshots (complete)          |
 | L02.4     | Connect, asynchronous URL resolution and timeout (complete)         |
-| L02.5     | Disconnect, explicit reconnect and disposal (next)                  |
-| L02.6     | Generation isolation, reentrancy and resource cleanup               |
+| L02.5     | Disconnect, explicit reconnect and disposal (complete)              |
+| L02.6     | Generation isolation, reentrancy and resource cleanup (next)        |
 | L02.7     | L02 regression validation and documentation                         |
 
 The exact sequence may be adjusted after inspecting

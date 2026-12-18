@@ -219,13 +219,45 @@ Failed connection attempts are invalidated before cleanup.
 Obsolete asynchronous results and transport callbacks cannot
 modify the current connection.
 
-The runtime contains 90 passing unit tests.
+At the end of L02.4, the runtime contained
+90 passing unit tests.
 
-The next implementation sub-block is L02.5, covering
-explicit disconnection, reconnection and disposal.
+L02.5 is complete.
 
-Complete lifecycle concurrency, closing timeout behavior
-and resource cleanup remain subject to L02.5 through L02.7.
+The implementation was divided into four independently
+validated sub-blocks:
+
+- L02.5.A: Explicit disconnection and transport closing.
+- L02.5.B: Explicit reconnection.
+- L02.5.C: Terminal disposal.
+- L02.5.D: Lifecycle coordination regression coverage.
+
+The runtime now implements the public disconnect(),
+reconnect() and dispose() methods.
+
+Explicit closing uses an independent configurable
+closing deadline.
+
+Lifecycle operations coordinate active connection attempts,
+transport closure, cancellation and terminal disposal.
+
+Disposed clients cannot establish new connections.
+
+State subscriptions survive disconnection and reconnection,
+but are released after terminal disposal notification.
+
+Fifty unit tests were added during L02.5.
+
+The runtime now contains 140 passing unit tests
+distributed across 14 test files.
+
+All four configured CI environments passed.
+
+The next implementation sub-block is L02.6, covering
+generation isolation, reentrancy and resource cleanup.
+
+Final L02 regression validation and documentation
+remain subject to L02.7.
 
 ## 7. L03 - Requests and correlation
 

@@ -269,8 +269,16 @@ Connection establishment is initiated explicitly.
 Construction, snapshot access and state subscriptions
 continue to require no physical WebSocket connection.
 
-The remaining public lifecycle operations are introduced
-during L02.5.
+L02.5 additionally implements:
+
+- `disconnect(): Promise<void>`.
+- `reconnect(): Promise<void>`.
+- `dispose(): Promise<void>`.
+
+These methods coordinate explicit lifecycle operations
+without introducing automatic reconnection.
+
+Disposal is a permanent terminal operation.
 
 ## 8. Configuration
 
@@ -505,9 +513,18 @@ listeners during reentrant updates.
 Subscription removal and registration during notification
 are handled without duplicate or obsolete delivery.
 
-The complete lifecycle reentrancy, disposal and resource
-cleanup behavior remains subject to subsequent L02
-implementation and validation.
+L02.5 introduces terminal state store behavior.
+
+The final disposed snapshot is published before retained
+state listeners are removed.
+
+Subscriptions created after terminal disposal receive
+the final snapshot without being retained.
+
+Subsequent state updates cannot modify the disposed snapshot.
+
+Complete lifecycle reentrancy and resource cleanup
+validation continues during L02.6 and L02.7.
 
 ## 12. Lifecycle rules
 
@@ -583,6 +600,49 @@ Application-managed event and state listeners remain registered.
 
 Closing an already disconnected client is safe.
 
+#### 12.2.1. Implemented explicit disconnection
+
+L02.5 implements explicit disconnection as a coordinated
+asynchronous lifecycle operation.
+
+Concurrent disconnection calls share the active operation.
+
+The current logical connection is invalidated before
+its connection attempt and resources are released.
+
+An active connection attempt is cancelled with
+`CONNECTION_CANCELLED` when it has not already settled.
+
+The closing state clears active connection metadata
+and indicates that the client is no longer ready.
+
+The internal transport closing helper registers a close
+listener before initiating transport closure.
+
+Normal explicit closure requests use close code 1000.
+
+A transport that is already closing is not instructed
+to close again.
+
+An already closed transport does not require another
+closing handshake.
+
+The closing timeout applies independently of the connection
+establishment timeout.
+
+A transport error event alone does not confirm closure.
+
+A close event completes the closing operation regardless
+of whether the event reports a clean closing handshake.
+
+Closing timeout and transport failures are reported through
+sanitized public runtime errors.
+
+The client remains logically disconnected even when
+physical transport closure cannot be confirmed.
+
+State subscriptions remain registered.
+
 ### 12.3. Reconnect
 
 Calling `reconnect()` intentionally replaces the logical connection.
@@ -595,6 +655,43 @@ when applicable.
 
 Lifecycle operations must be coordinated so that conflicting calls
 do not create multiple active logical connections.
+
+#### 12.3.1. Implemented explicit reconnection
+
+Explicit reconnection can be requested while disconnected,
+connecting or connected.
+
+The active connection context is invalidated and any
+unsettled connection attempt is cancelled.
+
+The previous transport is closed before a replacement
+connection is established.
+
+A new connection attempt resolves the configured URL
+again and invokes the configured transport factory.
+
+The reconnecting state covers both transport replacement
+and new connection establishment.
+
+Concurrent connect() and reconnect() calls share the
+active reconnection operation.
+
+Reconnection requested during an independent closing
+operation is rejected with `NOT_CONNECTED`.
+
+Explicit disconnection or disposal cancels active
+reconnection and prevents a replacement connection.
+
+A closing failure prevents creation of a new transport.
+
+Closing and connection establishment have independent
+timeout deadlines.
+
+Explicit reconnection does not enable automatic retries.
+
+Automatic reconnect counters and scheduling metadata
+retain their initial values until automatic reconnection
+is implemented.
 
 ### 12.4. Dispose
 
@@ -611,6 +708,46 @@ A disposed client must not establish a new connection.
 
 The final disposed state is available to state observers before
 their streams are completed or their listeners removed.
+
+#### 12.4.1. Implemented terminal disposal
+
+L02.5 implements disposal as an irreversible operation.
+
+The terminal disposal marker is established synchronously,
+before asynchronous resource cleanup begins.
+
+New connect() and reconnect() calls are immediately
+rejected with `CLIENT_DISPOSED`.
+
+Repeated dispose() calls return the original disposal
+promise, including when disposal has failed.
+
+Disposal cancels active connection and reconnection
+operations and reuses an existing closing operation.
+
+The final disposed state is published even when transport
+closure fails or exceeds the closing timeout.
+
+Disposal rejects when its required closing operation fails.
+
+Disconnection requested during disposal shares the
+disposal operation.
+
+Disconnection after terminal disposal is a safe no-op.
+
+An idle client can transition directly to disposed.
+
+An active client transitions from closing to disposed
+without an intermediate disconnected state notification.
+
+The final immutable state snapshot remains accessible.
+
+Retained state listeners are removed after the final
+disposed state is published.
+
+Pending request disposal, application event subscriptions,
+automatic reconnection timers and RxJS integration remain
+subject to their respective implementation blocks.
 
 ## 13. Connection generations
 
@@ -674,8 +811,34 @@ guaranteed to release its physical resources.
 Establishment failure does not wait for a transport
 closing handshake.
 
-Explicit closing deadlines and comprehensive lifecycle
-resource cleanup remain subject to L02.5 and L02.6.
+Explicit closing deadlines are implemented in L02.5.
+
+### 13.2. Implemented explicit lifecycle isolation
+
+Explicit disconnection, reconnection and disposal
+invalidate obsolete logical connection contexts.
+
+Reconnection operation identity prevents cancelled
+operations from establishing replacement transports.
+
+Resource release paths verify that obsolete cleanup
+cannot overwrite a more recent lifecycle operation.
+
+Listener removal is performed on a best-effort basis.
+
+The internal closing helper coordinates synchronous
+close notification, exceptional custom transports
+and independent closing deadlines.
+
+A confirmed synchronous close event is not turned into
+a closing failure by a subsequent transport exception.
+
+Closing timeouts and exceptional transport cleanup do
+not guarantee termination of an underlying physical
+WebSocket connection.
+
+Comprehensive generation isolation, reentrancy and
+resource cleanup validation continues during L02.6.
 
 ## 14. Default limits and timeouts
 
@@ -1258,12 +1421,28 @@ L02.4 implements connection establishment behavior for:
 - `CONNECTION_FAILED`.
 - `CONNECTION_TIMEOUT`.
 
-Internal attempt cancellation support also prepares
-the `CONNECTION_CANCELLED` error for explicit lifecycle
-operations.
+L02.5 implements explicit lifecycle behavior for:
 
-Public disconnection, reconnection and disposal errors
-remain subject to subsequent L02 implementation.
+- `CONNECTION_CANCELLED`.
+- `CLIENT_DISPOSED`.
+- `NOT_CONNECTED`.
+- `CLOSING_TIMEOUT`.
+- `TRANSPORT_CLOSE_FAILED`.
+
+Lifecycle cancellation is distinct from transport closing
+failure.
+
+A cancelled reconnection cannot establish a replacement
+transport even when the previous transport fails to close.
+
+Operations that share a failed closing operation receive
+its corresponding closing error.
+
+Terminal disposal prevents connection establishment
+regardless of the result of physical transport closure.
+
+Request-related connection loss handling remains subject
+to subsequent implementation.
 
 Exceptions from URL providers and custom transports
 are normalized into sanitized public errors where
