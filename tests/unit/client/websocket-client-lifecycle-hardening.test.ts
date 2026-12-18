@@ -8,10 +8,8 @@ import type {
   WebSocketTransport,
   WebSocketUrlProvider,
 } from '../../../src/index.js';
-import {
-  FakeWebSocketTransport,
-  FakeWebSocketTransportFactory,
-} from '../../fixtures/fake-websocket-transport.js';
+import { FakeWebSocketTransportFactory } from '../../fixtures/fake-websocket-transport.js';
+import type { FakeWebSocketTransport } from '../../fixtures/fake-websocket-transport.js';
 
 function createClient(
   factory: FakeWebSocketTransportFactory,
