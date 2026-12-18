@@ -189,6 +189,10 @@ export default class WebSocketClient {
                 return;
               }
 
+              if (!this.#isCurrentConnection(connection)) {
+                return;
+              }
+
               signal.removeEventListener('abort', handleAbort);
 
               connection.attempt.finish();
