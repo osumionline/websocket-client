@@ -1,24 +1,19 @@
 import { ConnectionAttempt, createConnectionAbortError } from '../connection/connection-attempt.js';
-
 import ConnectionStateStore from '../connection/connection-state-store.js';
-
 import normalizeConnectionConfig from '../connection/normalize-connection-config.js';
-
 import resolveConnectionUrl from '../connection/resolve-connection-url.js';
-
 import { WebSocketClientError } from '../errors/websocket-client-error.js';
-
 import type {
   ConnectionSnapshot,
   ConnectionStateListener,
 } from '../connection/connection-state.js';
-
 import type {
   NormalizedConnectionConfig,
   WebSocketClientConfig,
 } from '../connection/websocket-client-config.js';
-
 import type { TransportEvent, WebSocketTransport } from '../transport/websocket-transport.js';
+import closeTransport from '../connection/close-transport.js';
+import safelyUnsubscribe from '../transport/safely-unsubscribe.js';
 
 interface ClientConnection {
   readonly attempt: ConnectionAttempt;
@@ -36,18 +31,12 @@ interface ClientContext {
   readonly stateStore: ConnectionStateStore;
 
   connection: ClientConnection | undefined;
+
+  closing: Promise<void> | undefined;
 }
 
 function createConnectionError(): WebSocketClientError {
   return new WebSocketClientError('CONNECTION_FAILED', 'WebSocket connection attempt failed.');
-}
-
-function safelyUnsubscribe(unsubscribe: (() => void) | undefined): void {
-  try {
-    unsubscribe?.();
-  } catch {
-    // Cleanup failures must not prevent logical connection invalidation.
-  }
 }
 
 export default class WebSocketClient {
@@ -58,6 +47,7 @@ export default class WebSocketClient {
       config: normalizeConnectionConfig(config),
       stateStore: new ConnectionStateStore(),
       connection: undefined,
+      closing: undefined,
     };
   }
 
@@ -70,6 +60,12 @@ export default class WebSocketClient {
   }
 
   connect(): Promise<void> {
+    if (this.#context.closing !== undefined) {
+      return Promise.reject(
+        new WebSocketClientError('NOT_CONNECTED', 'WebSocket client is closing.'),
+      );
+    }
+
     const current: ClientConnection | undefined = this.#context.connection;
 
     if (current !== undefined) {
@@ -100,6 +96,77 @@ export default class WebSocketClient {
     return pending;
   }
 
+  disconnect(): Promise<void> {
+    const closing: Promise<void> | undefined = this.#context.closing;
+
+    if (closing !== undefined) {
+      return closing;
+    }
+
+    const connection: ClientConnection | undefined = this.#context.connection;
+
+    if (connection === undefined) {
+      return Promise.resolve();
+    }
+
+    const establishment: Promise<void> =
+      connection.pending?.catch((): void => {
+        // The original connect() promise retains its rejection.
+      }) ?? Promise.resolve();
+
+    const pending: Promise<void> = Promise.resolve().then((): Promise<void> =>
+      this.#completeDisconnection(connection, establishment),
+    );
+
+    this.#context.closing = pending;
+
+    this.#context.connection = undefined;
+
+    this.#context.stateStore.update({
+      state: 'closing',
+      connectedAt: null,
+      bufferedAmount: 0,
+    });
+
+    connection.attempt.cancel();
+
+    return pending;
+  }
+
+  async #completeDisconnection(
+    connection: ClientConnection,
+    establishment: Promise<void>,
+  ): Promise<void> {
+    await establishment;
+
+    const unsubscribe: (() => void) | undefined = connection.unsubscribe;
+
+    const transport: WebSocketTransport | undefined = connection.transport;
+
+    connection.pending = undefined;
+    connection.unsubscribe = undefined;
+    connection.transport = undefined;
+
+    safelyUnsubscribe(unsubscribe);
+
+    let closeCode: number | null = null;
+
+    try {
+      if (transport !== undefined) {
+        closeCode = await closeTransport(transport, this.#context.config.closingTimeoutMs);
+      }
+    } finally {
+      this.#context.closing = undefined;
+
+      this.#context.stateStore.update({
+        state: 'disconnected',
+        connectedAt: null,
+        bufferedAmount: 0,
+        lastCloseCode: closeCode ?? this.getSnapshot().lastCloseCode,
+      });
+    }
+  }
+
   async #establishConnection(connection: ClientConnection): Promise<void> {
     try {
       const url: string = await resolveConnectionUrl(
@@ -123,9 +190,15 @@ export default class WebSocketClient {
 
       await this.#waitForTransport(connection, transport);
     } catch (error: unknown) {
+      const failure: WebSocketClientError = connection.attempt.signal.aborted
+        ? createConnectionAbortError(connection.attempt.signal)
+        : error instanceof WebSocketClientError
+          ? error
+          : createConnectionError();
+
       this.#releaseConnection(connection);
 
-      throw error instanceof WebSocketClientError ? error : createConnectionError();
+      throw failure;
     }
   }
 
