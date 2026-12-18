@@ -3,9 +3,31 @@ import type { ConnectionSnapshot, ConnectionStateListener } from './connection-s
 type ConnectionSnapshotValues = Omit<ConnectionSnapshot, 'ready'>;
 
 interface StateSubscription {
-  readonly listener: ConnectionStateListener;
+  listener: ConnectionStateListener | undefined;
 
-  lastSnapshot: ConnectionSnapshot;
+  lastSnapshot: ConnectionSnapshot | undefined;
+
+  owner: Set<StateSubscription> | undefined;
+}
+
+function releaseSubscription(subscription: StateSubscription): void {
+  const owner: Set<StateSubscription> | undefined = subscription.owner;
+
+  subscription.owner = undefined;
+  subscription.listener = undefined;
+  subscription.lastSnapshot = undefined;
+
+  owner?.delete(subscription);
+}
+
+function createUnsubscribe(subscription: StateSubscription): () => void {
+  return (): void => {
+    releaseSubscription(subscription);
+  };
+}
+
+function inactiveUnsubscribe(): void {
+  // A terminal snapshot does not create an active subscription.
 }
 
 function createSnapshot(values: ConnectionSnapshotValues): ConnectionSnapshot {
@@ -57,28 +79,27 @@ export default class ConnectionStateStore {
     if (this.snapshot.state === 'disposed') {
       this.notifyListener(listener, this.snapshot);
 
-      return (): void => {
-        // A terminal snapshot does not create an active subscription.
-      };
+      return inactiveUnsubscribe;
     }
+
     const subscription: StateSubscription = {
       listener,
       lastSnapshot: this.snapshot,
+      owner: this.subscriptions,
     };
 
     this.subscriptions.add(subscription);
 
     this.notifyListener(listener, this.snapshot);
 
-    return (): void => {
-      this.subscriptions.delete(subscription);
-    };
+    return createUnsubscribe(subscription);
   }
 
   update(changes: Partial<ConnectionSnapshotValues>): void {
     if (this.snapshot.state === 'disposed') {
       return;
     }
+
     const nextSnapshot: ConnectionSnapshot = createSnapshot({
       ...this.snapshot,
       ...changes,
@@ -113,20 +134,24 @@ export default class ConnectionStateStore {
             break;
           }
 
-          if (!this.subscriptions.has(subscription) || subscription.lastSnapshot === snapshot) {
+          const listener: ConnectionStateListener | undefined = subscription.listener;
+
+          if (listener === undefined || subscription.lastSnapshot === snapshot) {
             continue;
           }
 
           subscription.lastSnapshot = snapshot;
 
-          this.notifyListener(subscription.listener, snapshot);
+          this.notifyListener(listener, snapshot);
         }
       } while (snapshot !== this.snapshot);
     } finally {
       this.publishing = false;
 
       if (this.snapshot.state === 'disposed') {
-        this.subscriptions.clear();
+        for (const subscription of this.subscriptions) {
+          releaseSubscription(subscription);
+        }
       }
     }
   }

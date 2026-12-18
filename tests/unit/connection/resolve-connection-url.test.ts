@@ -1,13 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
 import {
   ConnectionAttempt,
   createConnectionAbortError,
 } from '../../../src/connection/connection-attempt.js';
-
 import resolveConnectionUrl from '../../../src/connection/resolve-connection-url.js';
-
 import type { WebSocketUrlProvider } from '../../../src/index.js';
+import type { MockInstance } from 'vitest';
 
 describe('resolveConnectionUrl', (): void => {
   beforeEach((): void => {
@@ -15,6 +13,8 @@ describe('resolveConnectionUrl', (): void => {
   });
 
   afterEach((): void => {
+    vi.restoreAllMocks();
+
     vi.useRealTimers();
   });
 
@@ -269,6 +269,157 @@ describe('resolveConnectionUrl', (): void => {
     await expect(pending).rejects.toMatchObject({
       code: 'CONNECTION_CANCELLED',
     });
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('should remove the abort listener after successful URL resolution', async (): Promise<void> => {
+    const controller: AbortController = new AbortController();
+
+    const addListener: MockInstance<AbortSignal['addEventListener']> = vi.spyOn(
+      controller.signal,
+      'addEventListener',
+    );
+
+    const removeListener: MockInstance<AbortSignal['removeEventListener']> = vi.spyOn(
+      controller.signal,
+      'removeEventListener',
+    );
+
+    await expect(resolveConnectionUrl('wss://example.test/ws', controller.signal)).resolves.toBe(
+      'wss://example.test/ws',
+    );
+
+    expect(addListener).toHaveBeenCalledTimes(1);
+
+    expect(removeListener).toHaveBeenCalledTimes(1);
+
+    expect(removeListener).toHaveBeenCalledWith('abort', addListener.mock.calls[0]?.[1]);
+
+    controller.abort();
+
+    expect(removeListener).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['resolve', 'reject'] as const)(
+    'should detach provider callbacks after cancellation (%s)',
+    async (outcome: 'resolve' | 'reject'): Promise<void> => {
+      const attempt: ConnectionAttempt = new ConnectionAttempt(1000);
+
+      const removeListener: MockInstance<AbortSignal['removeEventListener']> = vi.spyOn(
+        attempt.signal,
+        'removeEventListener',
+      );
+
+      let providerCompleted: boolean = false;
+
+      const provider: WebSocketUrlProvider = (): Promise<string> => {
+        return new Promise<string>(
+          (resolve: (value: string) => void, reject: (reason: Error) => void): void => {
+            setTimeout((): void => {
+              providerCompleted = true;
+
+              if (outcome === 'resolve') {
+                resolve('wss://example.test/obsolete');
+              } else {
+                reject(new Error('Obsolete provider failure.'));
+              }
+            }, 500);
+          },
+        );
+      };
+
+      const pending: Promise<string> = resolveConnectionUrl(provider, attempt.signal);
+
+      const rejection: Promise<unknown> = expect(pending).rejects.toMatchObject({
+        code: 'CONNECTION_CANCELLED',
+      });
+
+      await Promise.resolve();
+
+      attempt.cancel();
+
+      await rejection;
+
+      expect(providerCompleted).toBe(false);
+
+      expect(removeListener).toHaveBeenCalledTimes(1);
+
+      await vi.advanceTimersByTimeAsync(500);
+
+      expect(providerCompleted).toBe(true);
+
+      expect(removeListener).toHaveBeenCalledTimes(1);
+
+      await expect(pending).rejects.toMatchObject({
+        code: 'CONNECTION_CANCELLED',
+      });
+
+      expect(vi.getTimerCount()).toBe(0);
+    },
+  );
+
+  it('should detach the abort listener when a provider never settles', async (): Promise<void> => {
+    const attempt: ConnectionAttempt = new ConnectionAttempt(1000);
+
+    const removeListener: MockInstance<AbortSignal['removeEventListener']> = vi.spyOn(
+      attempt.signal,
+      'removeEventListener',
+    );
+
+    const provider: WebSocketUrlProvider = (): Promise<string> => {
+      return new Promise<string>((): void => {
+        // Intentionally never settled.
+      });
+    };
+
+    const pending: Promise<string> = resolveConnectionUrl(provider, attempt.signal);
+
+    const rejection: Promise<unknown> = expect(pending).rejects.toMatchObject({
+      code: 'CONNECTION_TIMEOUT',
+    });
+
+    await vi.advanceTimersByTimeAsync(1000);
+
+    await rejection;
+
+    expect(attempt.signal.aborted).toBe(true);
+
+    expect(removeListener).toHaveBeenCalledTimes(1);
+
+    attempt.cancel();
+
+    expect(removeListener).toHaveBeenCalledTimes(1);
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('should detach provider callbacks when cancellation occurs during provider execution', async (): Promise<void> => {
+    const attempt: ConnectionAttempt = new ConnectionAttempt(1000);
+
+    const removeListener: MockInstance<AbortSignal['removeEventListener']> = vi.spyOn(
+      attempt.signal,
+      'removeEventListener',
+    );
+
+    const provider: WebSocketUrlProvider = (): Promise<string> => {
+      attempt.cancel();
+
+      return Promise.reject(new Error('Provider failed after cancellation.'));
+    };
+
+    const pending: Promise<string> = resolveConnectionUrl(provider, attempt.signal);
+
+    await expect(pending).rejects.toMatchObject({
+      code: 'CONNECTION_CANCELLED',
+      message: 'WebSocket connection attempt was cancelled.',
+    });
+
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(removeListener).toHaveBeenCalledTimes(1);
+
+    expect(attempt.signal.aborted).toBe(true);
 
     expect(vi.getTimerCount()).toBe(0);
   });

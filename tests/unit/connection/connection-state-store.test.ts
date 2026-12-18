@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
-
 import ConnectionStateStore from '../../../src/connection/connection-state-store.js';
-
 import type {
   ConnectionSnapshot,
   ConnectionState,
@@ -389,5 +387,117 @@ describe('ConnectionStateStore', (): void => {
     expect(secondStates).toHaveLength(2);
 
     expect(lateStates).toHaveLength(1);
+  });
+
+  it('should return an inactive subscription when disposal occurs during initial notification', (): void => {
+    const store: ConnectionStateStore = new ConnectionStateStore();
+
+    const states: ConnectionState[] = [];
+
+    const unsubscribe: () => void = store.subscribe((snapshot: ConnectionSnapshot): void => {
+      states.push(snapshot.state);
+
+      if (snapshot.state === 'disconnected') {
+        store.update({
+          state: 'disposed',
+        });
+      }
+    });
+
+    const terminal: ConnectionSnapshot = store.getSnapshot();
+
+    expect(states).toEqual(['disconnected', 'disposed']);
+
+    expect(terminal.state).toBe('disposed');
+
+    unsubscribe();
+    unsubscribe();
+
+    store.update({
+      state: 'connected',
+    });
+
+    expect(states).toEqual(['disconnected', 'disposed']);
+
+    expect(store.getSnapshot()).toBe(terminal);
+
+    const lateStates: ConnectionState[] = [];
+
+    const unsubscribeLate: () => void = store.subscribe((snapshot: ConnectionSnapshot): void => {
+      lateStates.push(snapshot.state);
+    });
+
+    unsubscribeLate();
+    unsubscribeLate();
+
+    expect(lateStates).toEqual(['disposed']);
+
+    expect(store.getSnapshot()).toBe(terminal);
+  });
+
+  it('should safely release subscriptions removed during terminal notification', (): void => {
+    const store: ConnectionStateStore = new ConnectionStateStore();
+
+    const firstStates: ConnectionState[] = [];
+
+    const secondStates: ConnectionState[] = [];
+
+    let unsubscribeFirst: () => void = (): void => {
+      // Replaced before terminal notification.
+    };
+
+    let unsubscribeSecond: () => void = (): void => {
+      // Replaced before terminal notification.
+    };
+
+    unsubscribeFirst = store.subscribe((snapshot: ConnectionSnapshot): void => {
+      firstStates.push(snapshot.state);
+
+      if (snapshot.state === 'disposed') {
+        unsubscribeFirst();
+
+        unsubscribeSecond();
+      }
+    });
+
+    unsubscribeSecond = store.subscribe((snapshot: ConnectionSnapshot): void => {
+      secondStates.push(snapshot.state);
+    });
+
+    store.update({
+      state: 'disposed',
+    });
+
+    const terminal: ConnectionSnapshot = store.getSnapshot();
+
+    expect(firstStates).toEqual(['disconnected', 'disposed']);
+
+    expect(secondStates).toEqual(['disconnected']);
+
+    unsubscribeFirst();
+    unsubscribeSecond();
+
+    unsubscribeFirst();
+    unsubscribeSecond();
+
+    const lateStates: ConnectionState[] = [];
+
+    const unsubscribeLate: () => void = store.subscribe((snapshot: ConnectionSnapshot): void => {
+      lateStates.push(snapshot.state);
+    });
+
+    unsubscribeLate();
+
+    store.update({
+      state: 'connected',
+    });
+
+    expect(firstStates).toEqual(['disconnected', 'disposed']);
+
+    expect(secondStates).toEqual(['disconnected']);
+
+    expect(lateStates).toEqual(['disposed']);
+
+    expect(store.getSnapshot()).toBe(terminal);
   });
 });
