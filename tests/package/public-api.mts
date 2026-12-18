@@ -1,0 +1,209 @@
+import * as api from '@osumi/websocket-client';
+import type {
+  ConnectionSnapshot,
+  ConnectionState,
+  ConnectionStateListener,
+  TransportEvent,
+  TransportListener,
+  TransportReadyState,
+  WebSocketClientConfig,
+  WebSocketClientErrorCode,
+  WebSocketConfigurationField,
+  WebSocketTransport,
+  WebSocketTransportFactory,
+  WebSocketUrlProvider,
+} from '@osumi/websocket-client';
+
+function check(condition: boolean, message: string): void {
+  if (!condition) {
+    throw new Error(message);
+  }
+}
+
+class ConsumerTransport implements WebSocketTransport {
+  #state: TransportReadyState = 'connecting';
+  readonly #listeners: Set<TransportListener> = new Set();
+
+  readonly bufferedAmount: number = 0;
+
+  constructor() {
+    queueMicrotask((): void => {
+      this.#state = 'open';
+      this.#emit({ type: 'open' });
+    });
+  }
+
+  get readyState(): TransportReadyState {
+    return this.#state;
+  }
+
+  get listenerCount(): number {
+    return this.#listeners.size;
+  }
+
+  send(_data: string): void {
+    throw new Error('Sending messages is outside this consumer check.');
+  }
+
+  close(code: number = 1000): void {
+    this.#state = 'closed';
+    this.#emit({ type: 'close', code, wasClean: true });
+  }
+
+  subscribe(listener: TransportListener): () => void {
+    this.#listeners.add(listener);
+
+    return (): void => {
+      this.#listeners.delete(listener);
+    };
+  }
+
+  #emit(event: TransportEvent): void {
+    for (const listener of [...this.#listeners]) {
+      listener(event);
+    }
+  }
+}
+
+const exportedNames: string[] = Object.keys(api).sort();
+
+check(
+  exportedNames.join(',') ===
+    'VERSION,WebSocketClient,WebSocketClientError,WebSocketConfigurationError,createNativeWebSocketTransport',
+  'Unexpected public runtime exports.',
+);
+
+const version: string = api.VERSION;
+const nativeFactory: WebSocketTransportFactory = api.createNativeWebSocketTransport;
+
+check(version.length > 0, 'The public version is missing.');
+check(typeof nativeFactory === 'function', 'The native transport factory is missing.');
+
+const transports: ConsumerTransport[] = [];
+
+const provider: WebSocketUrlProvider = (signal: AbortSignal): string => {
+  check(!signal.aborted, 'The URL provider received an aborted signal.');
+
+  return 'ws://example.invalid/socket';
+};
+
+const factory: WebSocketTransportFactory = (
+  url: string,
+  protocols?: readonly string[],
+): WebSocketTransport => {
+  check(url === 'ws://example.invalid/socket', 'Unexpected connection URL.');
+  check(protocols?.join(',') === 'osumi-test', 'Unexpected WebSocket subprotocols.');
+
+  const transport: ConsumerTransport = new ConsumerTransport();
+
+  transports.push(transport);
+
+  return transport;
+};
+
+const config: WebSocketClientConfig = {
+  url: provider,
+  protocols: ['osumi-test'],
+  transportFactory: factory,
+};
+
+const client: api.WebSocketClient = new api.WebSocketClient(config);
+const states: ConnectionState[] = [];
+
+const listener: ConnectionStateListener = (snapshot: ConnectionSnapshot): void => {
+  states.push(snapshot.state);
+};
+
+const unsubscribe: () => void = client.subscribeState(listener);
+
+try {
+  check(transports.length === 0, 'The constructor created a transport.');
+  check(client.getSnapshot().state === 'disconnected', 'Unexpected initial state.');
+
+  const first: Promise<void> = client.connect();
+
+  check(first === client.connect(), 'Concurrent connections were not shared.');
+
+  await first;
+
+  check(client.getSnapshot().ready, 'The connection is not ready.');
+  check(transports.length === 1, 'Expected one transport.');
+
+  await client.reconnect();
+
+  check(client.getSnapshot().state === 'connected', 'Reconnection failed.');
+  check(transports.length === 2, 'Expected a replacement transport.');
+
+  await client.disconnect();
+
+  check(client.getSnapshot().state === 'disconnected', 'Disconnection failed.');
+  check(client.getSnapshot().lastCloseCode === 1000, 'Unexpected close code.');
+
+  await client.connect();
+  await client.dispose();
+
+  check(client.getSnapshot().state === 'disposed', 'Disposal failed.');
+  check(transports.length === 3, 'Unexpected number of transports.');
+  check(
+    transports.every(
+      (transport: ConsumerTransport): boolean =>
+        transport.readyState === 'closed' && transport.listenerCount === 0,
+    ),
+    'A transport was not closed or released.',
+  );
+
+  check(states[0] === 'disconnected', 'The initial notification is missing.');
+  check(states.includes('reconnecting'), 'The reconnecting notification is missing.');
+  check(states.at(-1) === 'disposed', 'The terminal notification is missing.');
+
+  const expectedCode: WebSocketClientErrorCode = 'CLIENT_DISPOSED';
+  let disposedError: unknown;
+
+  try {
+    await client.connect();
+  } catch (error: unknown) {
+    disposedError = error;
+  }
+
+  check(
+    disposedError instanceof api.WebSocketClientError && disposedError.code === expectedCode,
+    'A disposed client did not reject with the public error type.',
+  );
+} finally {
+  unsubscribe();
+  await client.dispose();
+}
+
+const expectedField: WebSocketConfigurationField = 'url';
+let configurationError: unknown;
+
+try {
+  new api.WebSocketClient({ url: 'http://example.invalid/socket' });
+} catch (error: unknown) {
+  configurationError = error;
+}
+
+check(
+  configurationError instanceof api.WebSocketConfigurationError &&
+    configurationError instanceof api.WebSocketClientError &&
+    configurationError.field === expectedField &&
+    configurationError.code === 'INVALID_CONFIGURATION',
+  'The public configuration error hierarchy is incorrect.',
+);
+
+const internalPath: string = '@osumi/websocket-client/dist/index.js';
+let privateImportBlocked: boolean = false;
+
+try {
+  await import(internalPath);
+} catch (error: unknown) {
+  privateImportBlocked =
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    error.code === 'ERR_PACKAGE_PATH_NOT_EXPORTED';
+}
+
+check(privateImportBlocked, 'An internal package path is publicly accessible.');
+
+console.log('Public API consumer passed.');

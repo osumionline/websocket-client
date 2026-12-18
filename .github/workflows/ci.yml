@@ -75,3 +75,6 @@ jobs:
 
       - name: Check package contents
         run: npm pack --dry-run
+
+      - name: Validate installed package
+        run: npm run test:package

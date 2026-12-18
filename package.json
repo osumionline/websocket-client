@@ -51,6 +51,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build",
+    "test:package": "npm run build && node scripts/check-package.mjs",
     "prepack": "npm run build"
   },
   "devDependencies": {
