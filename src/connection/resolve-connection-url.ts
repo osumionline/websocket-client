@@ -1,9 +1,6 @@
 import { WebSocketClientError } from '../errors/websocket-client-error.js';
-
 import { createConnectionAbortError } from './connection-attempt.js';
-
 import validateWebSocketUrl from './validate-websocket-url.js';
-
 import type { WebSocketUrlProvider } from './websocket-client-config.js';
 
 interface UrlResolutionObserver {
@@ -30,6 +27,7 @@ function observeProviderResult(result: Promise<string>, observer: UrlResolutionO
 export default function resolveConnectionUrl(
   source: string | WebSocketUrlProvider,
   signal: AbortSignal,
+  providerSignal: AbortSignal = signal,
 ): Promise<string> {
   if (signal.aborted) {
     return Promise.reject(createConnectionAbortError(signal));
@@ -86,7 +84,7 @@ export default function resolveConnectionUrl(
           throw createConnectionAbortError(signal);
         }
 
-        return typeof source === 'string' ? source : source(signal);
+        return typeof source === 'string' ? source : source(providerSignal);
       });
 
       observeProviderResult(result, observer);

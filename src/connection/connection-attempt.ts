@@ -21,6 +21,8 @@ export function createConnectionAbortError(signal: AbortSignal): WebSocketClient
 export class ConnectionAttempt {
   private readonly abortController: AbortController = new AbortController();
 
+  private readonly providerAbortController: AbortController = new AbortController();
+
   private timeoutId: ReturnType<typeof setTimeout> | undefined;
 
   constructor(timeoutMs: number) {
@@ -31,6 +33,10 @@ export class ConnectionAttempt {
 
   get signal(): AbortSignal {
     return this.abortController.signal;
+  }
+
+  get providerSignal(): AbortSignal {
+    return this.providerAbortController.signal;
   }
 
   /**
@@ -65,5 +71,6 @@ export class ConnectionAttempt {
     this.finish();
 
     this.abortController.abort(code);
+    this.providerAbortController.abort(code);
   }
 }

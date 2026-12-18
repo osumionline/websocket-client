@@ -360,6 +360,7 @@ export default class WebSocketClient {
       const url: string = await resolveConnectionUrl(
         this.#context.config.url,
         connection.attempt.signal,
+        connection.attempt.providerSignal,
       );
 
       if (connection.attempt.signal.aborted) {
