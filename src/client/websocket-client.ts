@@ -15,8 +15,7 @@ import type { TransportEvent, WebSocketTransport } from '../transport/websocket-
 import closeTransport from '../connection/close-transport.js';
 import safelyUnsubscribe from '../transport/safely-unsubscribe.js';
 import { CorrelationIdAllocator } from '../requests/correlation-id-allocator.js';
-import { PendingRequestRegistry } from '../requests/pending-request-registry.js';
-import type { PendingRequestIdentity } from '../requests/pending-request-registry.js';
+import { PendingRequestManager } from '../requests/pending-request-manager.js';
 
 interface ClientConnection {
   readonly generation: symbol;
@@ -37,7 +36,7 @@ interface ClientContext {
 
   readonly correlationIdAllocator: CorrelationIdAllocator;
 
-  readonly pendingRequests: PendingRequestRegistry<PendingRequestIdentity>;
+  readonly pendingRequests: PendingRequestManager;
 
   lifecycleGeneration: symbol;
 
@@ -76,14 +75,13 @@ export default class WebSocketClient {
    */
   constructor(config: WebSocketClientConfig) {
     const normalizedConfig: NormalizedConnectionConfig = normalizeConnectionConfig(config);
+    const stateStore: ConnectionStateStore = new ConnectionStateStore();
 
     this.#context = {
       config: normalizedConfig,
-      stateStore: new ConnectionStateStore(),
+      stateStore,
       correlationIdAllocator: new CorrelationIdAllocator(normalizedConfig.correlationIdGenerator),
-      pendingRequests: new PendingRequestRegistry<PendingRequestIdentity>(
-        normalizedConfig.maxPendingRequests,
-      ),
+      pendingRequests: new PendingRequestManager(normalizedConfig.maxPendingRequests, stateStore),
       lifecycleGeneration: Symbol(),
       connection: undefined,
       closing: undefined,

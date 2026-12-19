@@ -59,6 +59,15 @@ export class RequestLifetime {
   }
 
   /**
+   * Reports whether this lifetime can begin observation.
+   *
+   * @returns Whether observation has not started and the lifetime has not finished.
+   */
+  get canStart(): boolean {
+    return !this.#finished && this.#listener === undefined;
+  }
+
+  /**
    * Checks for interruption independently of timer callback execution.
    *
    * @returns The current interruption reason, or undefined if active or finished.
@@ -85,7 +94,7 @@ export class RequestLifetime {
    * @throws If observation has already started or the lifetime has finished.
    */
   start(listener: RequestInterruptionListener): void {
-    if (this.#finished || this.#listener !== undefined) {
+    if (!this.canStart) {
       throw new Error('Request lifetime cannot be started again.');
     }
 
