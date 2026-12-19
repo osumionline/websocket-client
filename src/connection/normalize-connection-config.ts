@@ -9,6 +9,7 @@ import validateWebSocketUrl from './validate-websocket-url.js';
 import { generateCorrelationId } from '../requests/correlation-id-allocator.js';
 import type { CorrelationIdGenerator } from '../requests/correlation-id-allocator.js';
 import isValidTimeout from '../core/is-valid-timeout.js';
+import ContractRegistry from '../contracts/contract-registry.js';
 
 const DEFAULT_CONNECTION_TIMEOUT_MS: number = 10000;
 const DEFAULT_CLOSING_TIMEOUT_MS: number = 5000;
@@ -188,6 +189,32 @@ function normalizeByteLimit(
 }
 
 /**
+ * Registers the optional contract without invoking its validators.
+ *
+ * @param config - Unvalidated client configuration.
+ * @returns The fixed contract registry or undefined if omitted.
+ * @throws WebSocketConfigurationError if the contract cannot be registered.
+ */
+function normalizeContractRegistry(config: Record<string, unknown>): ContractRegistry | undefined {
+  let contract: unknown;
+
+  try {
+    contract = config.contract;
+  } catch {
+    throw new WebSocketConfigurationError(
+      'contract',
+      'WebSocket client contract could not be read.',
+    );
+  }
+
+  if (contract === undefined) {
+    return undefined;
+  }
+
+  return new ContractRegistry(contract);
+}
+
+/**
  * Validates client configuration and applies immutable defaults.
  *
  * @param config - Unvalidated client configuration.
@@ -206,6 +233,8 @@ export default function normalizeConnectionConfig(config: unknown): NormalizedCo
 
   return Object.freeze({
     url: isUrlProvider(url) ? url : validateWebSocketUrl(url),
+
+    contractRegistry: normalizeContractRegistry(config),
 
     protocols: normalizeProtocols(config.protocols),
 

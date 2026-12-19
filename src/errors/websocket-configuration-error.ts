@@ -11,7 +11,8 @@ export type WebSocketConfigurationField =
   | 'maxPendingRequests'
   | 'maxOutgoingMessageBytes'
   | 'maxBufferedOutgoingBytes'
-  | 'correlationIdGenerator';
+  | 'correlationIdGenerator'
+  | 'contract';
 
 export class WebSocketConfigurationError extends WebSocketClientError {
   readonly field: WebSocketConfigurationField;

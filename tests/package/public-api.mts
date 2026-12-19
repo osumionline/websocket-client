@@ -449,6 +449,48 @@ check(
   'The consumer fixture accepted invalid request parameters.',
 );
 
+const contractClientConfig: WebSocketClientConfig = {
+  url: 'ws://example.invalid/socket',
+  contract: consumerContract,
+};
+
+const contractClient: api.WebSocketClient = new api.WebSocketClient(contractClientConfig);
+
+check(
+  contractClient.getSnapshot().state === 'disconnected',
+  'Registering a contract changed the initial connection state.',
+);
+
+await contractClient.dispose();
+
+check(
+  contractClient.getSnapshot().state === 'disposed',
+  'A client with a registered contract could not be disposed.',
+);
+
+const contractField: WebSocketConfigurationField = 'contract';
+
+let invalidContractError: unknown;
+
+try {
+  new api.WebSocketClient({
+    url: 'ws://example.invalid/socket',
+    contract: {
+      ...consumerContract,
+      id: '',
+    },
+  });
+} catch (error: unknown) {
+  invalidContractError = error;
+}
+
+check(
+  invalidContractError instanceof api.WebSocketConfigurationError &&
+    invalidContractError.code === 'INVALID_CONFIGURATION' &&
+    invalidContractError.field === contractField,
+  'The public contract configuration error is incorrect.',
+);
+
 const internalPath: string = '@osumi/websocket-client/dist/index.js';
 let privateImportBlocked: boolean = false;
 

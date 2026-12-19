@@ -1,5 +1,7 @@
 import type { WebSocketTransportFactory } from '../transport/websocket-transport.js';
 import type { CorrelationIdGenerator } from '../requests/correlation-id-allocator.js';
+import type ContractDescriptor from '../contracts/contract-descriptor.js';
+import type ContractRegistry from '../contracts/contract-registry.js';
 
 export type WebSocketUrlProvider = (signal: AbortSignal) => string | Promise<string>;
 
@@ -8,6 +10,14 @@ export interface WebSocketClientConfig {
    * Static URL or provider evaluated for each connection attempt.
    */
   readonly url: string | WebSocketUrlProvider;
+
+  /**
+   * Optional application contract registered for the client lifetime.
+   *
+   * Contract metadata is normalized during client construction.
+   * Request descriptors are recognized by their original object identity.
+   */
+  readonly contract?: ContractDescriptor;
 
   /**
    * WebSocket subprotocols in preference order.
@@ -72,6 +82,11 @@ export interface WebSocketClientConfig {
 
 export interface NormalizedConnectionConfig {
   readonly url: string | WebSocketUrlProvider;
+
+  /**
+   * Fixed registry of application contract operations, when configured.
+   */
+  readonly contractRegistry: ContractRegistry | undefined;
 
   readonly protocols: readonly string[];
 
