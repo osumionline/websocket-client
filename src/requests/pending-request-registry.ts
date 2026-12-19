@@ -50,11 +50,7 @@ export class PendingRequestRegistry<TRequest extends PendingRequestIdentity> {
   get(correlationId: string, generation: symbol): TRequest | undefined {
     const request: TRequest | undefined = this.#requests.get(correlationId);
 
-    if (request === undefined || request.generation !== generation) {
-      return undefined;
-    }
-
-    return request;
+    return request?.generation === generation ? request : undefined;
   }
 
   remove(request: TRequest): boolean {
