@@ -125,6 +125,27 @@ Do not promise exactly-once delivery.
 
 Do not implement unlimited offline queues.
 
+L03.2.A represents request failures through WebSocketRequestError,
+which extends WebSocketClientError. The delivery classification is
+not-sent or possibly-sent and is independent of the error code.
+A send attempt is conservatively considered possibly-sent before
+entering the transport send call. An allocated correlation identifier
+is optional; do not invent one.
+
+L03.2.B uses a monotonic request deadline, independent of the
+connection and closing deadlines. A delayed timeout callback
+does not extend the validity of a response.
+
+Local cancellation uses a private derived AbortSignal. Synthetic
+abort events on the caller signal do not cancel the lifetime,
+and ordinary caller listeners cannot suppress its internal
+notification through stopImmediatePropagation().
+
+If cancellation and expiry are both detected before either has
+been notified, cancellation takes precedence. Once notified, an
+interruption cannot be emitted again. This policy does not imply
+remote operation cancellation or rollback.
+
 ## ADR-010 - Correlation integrity
 
 Status: Accepted.

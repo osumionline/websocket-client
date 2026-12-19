@@ -1162,9 +1162,25 @@ package inspection and installed package validation.
 
 Review of L03.1.C found that the installed consumer's disposal
 state assertion had been replaced instead of preserved alongside
-the new generator inactivity assertion. Restore both assertions
-during L03.1.D. The results above refer to L03.1.C, not to
-the subsequent correction.
+the new generator inactivity assertion. Both assertions were
+restored in the L03.1.D runtime revision
+`e5730e9861e1d7e218fc46c4e85b834c6146fade19c1f3b1c3f7e42a1ab42e74`.
+The results above refer to L03.1.C, not to the subsequent
+correction.
+
+The first documentation consolidation runs failed Prettier
+format validation for continuity.md and pending.md:
+
+- Runtime: [50481335384](https://github.com/osumionline/websocket-client/actions/runs/50481335384).
+- Generator: [50481408244](https://github.com/osumionline/asyncapi-to-angular/actions/runs/50481408244).
+
+These failures occurred before unit tests and were not
+functional test failures. Formatting was corrected in the
+runtime revision `1e109401eb6d45d4a783afb22c6e0064fbdf88559a454f508f22dd9a9f1d15f3`
+and generator revision `5e95a69b4586ba7362d5dcba6152e160774a9730cde8f9eb0787d2bc23824112`.
+The corrected generator CI matrix passed
+([50482828037](https://github.com/osumionline/asyncapi-to-angular/actions/runs/50482828037)).
+The runtime passed its subsequent L03.2.A matrix.
 
 P009 is complete. P008, P010 and P011 still require
 subsequent request behavior implementation.
@@ -1175,6 +1191,73 @@ settlement remain pending.
 
 L03.1.D consolidates documentation and introduces the mandatory
 JSDoc convention, with a final review tracked as P067.
+
+## 2026-12-19 - L03.2.A - Request errors and delivery states
+
+Status: PASS.
+
+Repository: `osumionline/websocket-client`.
+
+Source: Maintainer-reported local validation, reviewed source
+revision and GitHub Actions results.
+
+Revision:
+`55f19d0bb7d8f7b3e23f1076ac6ba3fbf8498ea5a44e88698ae26ac27863765b`.
+
+CI: [50482771396](https://github.com/osumionline/websocket-client/actions/runs/50482771396).
+
+All four configured CI jobs passed development checks,
+coverage, package inspection and installed package validation.
+
+Results: 200 tests across 21 files; 98.82% statement,
+97.14% branch, 100% function and 98.81% line coverage.
+Package size 31.9 kB; unpacked size 149.2 kB; 57 packaged files.
+
+The initial local installed consumer required adding the
+missing RequestDeliveryState type import. The corrected
+consumer passed. Request errors are implemented as a public
+type and class foundation, not yet as real request failures.
+
+## 2026-12-19 - L03.2.B - Request deadlines and cancellation
+
+Status: PASS for implemented foundations.
+
+Repository: `osumionline/websocket-client`.
+
+Source: Maintainer-reported local validation, independently
+reviewed source revision and GitHub Actions results.
+
+Revision:
+`5ad00907e666b135f24a39ab5a34721f408c7b51e7395f5438e361d8b2759210`.
+
+CI: [50492085364](https://github.com/osumionline/websocket-client/actions/runs/50492085364).
+
+All four configured Ubuntu and Windows jobs with Node.js
+24.15.0 and 26.15.0 passed development checks, coverage,
+package inspection and installed package validation.
+
+Results recorded in the successful Windows Node.js 24 job:
+
+- Unit tests: 213 passed across 22 files.
+- Statement coverage: 98.55%.
+- Branch coverage: 96.36%.
+- Function coverage: 100%.
+- Line coverage: 98.54%.
+- Package size: 35.4 kB; unpacked size: 163.3 kB.
+- Packaged files: 60.
+- Installed consumer: passed in all four jobs.
+
+The implementation adds the validated default request timeout
+and internal RequestLifetime primitive. Eleven dedicated lifetime
+tests and two additional configuration tests validate the new code.
+
+The primitive does not execute requests, classify actual transport
+send attempts or settle their promises. Real request integration,
+browser validation and the remaining L03.2 acceptance checks
+are pending. No new runtime dependencies or version changes
+were introduced.
+
+Next: L03.2.C, unified request settlement and resource cleanup.
 
 ## Pending validation
 

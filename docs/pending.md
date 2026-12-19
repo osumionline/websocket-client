@@ -39,7 +39,7 @@ diagnostic evidence and successful workflow runs.
 | P008 | Public runtime error interfaces           | L02/L03 | In progress |
 | P009 | Correlation identifier collision policy   | L03     | Completed   |
 | P010 | Pending request settlement implementation | L03     | In progress |
-| P011 | Delivery state and cancellation errors    | L03     | Open        |
+| P011 | Delivery state and cancellation errors    | L03     | In progress |
 | P012 | Exact JSON depth and node counting rules  | L04     | Open        |
 | P013 | Raw JSON parser implementation strategy   | L04     | Open        |
 | P014 | Exact numeric representation policy       | L04     | Open        |
@@ -112,7 +112,11 @@ connection timeouts, lifecycle cancellation, closing
 timeouts, transport closing failures and terminal client
 errors are implemented and tested.
 
-Request-related error behavior remains subject to L03.
+L03.2.A implements the public request error subclass, delivery
+state type and the initial request-specific error codes.
+Integration with actual request execution and all settlement
+paths remains subject to subsequent L03 implementation. P008
+therefore remains in progress.
 
 P009 was completed during L03.1. The allocator validates UUID
 version 4 identifiers and canonicalizes them to lowercase.
@@ -123,9 +127,15 @@ and collision exhaustion produce typed errors.
 
 P010 is in progress. L03.1 implements the bounded registry,
 generation-aware lookup, identity-safe removal and bulk
-detachment. Actual request registration during sending,
-deadlines, cancellation, counters and promise settlement
-remain subject to subsequent L03 implementation.
+detachment. L03.2.B implements the deadline and cancellation
+primitive. Unified registry removal, actual request registration,
+counters and promise settlement remain pending.
+
+P011 is in progress. L03.2.A implements delivery-aware errors
+and L03.2.B implements local interruption detection and cleanup.
+The actual delivery transition at the transport send boundary,
+request-aware cancellation and timeout rejection, and connection
+loss settlement still require integration and regression tests.
 
 The architecture documentation contains the agreed design
 constraints and proposed defaults.

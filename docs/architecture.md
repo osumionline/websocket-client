@@ -392,6 +392,15 @@ The normalized configuration is frozen. Invalid configuration
 reports the corresponding field through
 `WebSocketConfigurationError`.
 
+L03.2.B adds the optional requestTimeoutMs field, with a default
+of 10000 milliseconds. Its validation uses the same positive
+integer range as connection and closing timeouts: 1 through
+2147483647 milliseconds. The three deadlines are independent.
+
+Construction normalizes and freezes configuration without
+creating a request timer. Per-request overrides are planned
+for actual request execution.
+
 ## 9. Connection URL providers
 
 The WebSocket URL can be supplied directly or resolved for each
@@ -1307,6 +1316,18 @@ remote operation was rolled back.
 
 The runtime must not automatically retry possibly-sent operations.
 
+### 21.1. Implemented delivery state foundation
+
+L03.2.A exports the RequestDeliveryState type at the root
+entry point. WebSocketRequestError carries that state independently
+of its error code and may preserve a locally allocated correlation
+identifier.
+
+Actual send classification is not yet integrated. Future request
+execution must mark a request possibly-sent before entering
+transport.send(), including synchronous reentrant callbacks.
+The state must never change back to not-sent after a send attempt.
+
 ## 22. Timeouts
 
 A request timeout is configurable per client and per request.
@@ -1323,6 +1344,44 @@ An incoming response must not be accepted after its request deadline
 merely because the timeout callback has not yet been executed.
 
 Timeouts settle pending requests and release their resources.
+
+### 22.1. Implemented request lifetime primitive
+
+L03.2.B implements RequestLifetime in
+`src/requests/request-lifetime.ts`.
+
+The constructor captures an absolute deadline using performance.now()
+by default. The clock is replaceable internally for deterministic
+tests. The timeout must already be validated before construction.
+The constructor does not schedule a timer.
+
+The getInterruption() method detects expiration at or beyond
+the deadline independently of timer callback execution.
+It checks cancellation first when both conditions are observed.
+A finished lifetime reports no further interruption.
+
+The start() method begins observation after the request is
+registered. It can notify synchronously when the deadline has
+expired or the signal is already aborted. Register before
+starting observation, and recheck request identity after
+potentially reentrant callbacks.
+
+An early timer callback schedules the remaining interval,
+rounded up to a positive millisecond delay.
+
+The finish() method permanently releases the timer,
+cancellation listener, signal and interruption callback.
+It is idempotent and subsequent start attempts are rejected.
+
+Before invoking its one interruption callback, the primitive
+finishes itself and releases these resources. The callback
+receives REQUEST_TIMEOUT or REQUEST_CANCELLED; it does not
+receive the consumer's arbitrary cancellation reason.
+
+RequestLifetime is internal. It does not update the registry
+or settle the request promise. L03.2.C must integrate those
+responsibilities and ensure that response processing rejects
+an expired request even if its timer has not run.
 
 ## 23. Local cancellation
 
@@ -1341,6 +1400,24 @@ It does not implicitly send a remote cancellation message.
 
 If an application defines remote cancellation, the operation must
 be explicitly described and invoked through its own contract.
+
+### 23.1. Implemented cancellation foundation
+
+When supplied with a caller-owned AbortSignal, RequestLifetime
+creates a private derived signal through AbortSignal.any().
+
+The private signal is not exposed to the caller. A synthetic
+abort event on the caller signal is not treated as actual
+cancellation. Caller listeners using stopImmediatePropagation()
+do not prevent the derived signal's internal notification.
+
+An already aborted signal is detected before scheduling a timer.
+The primitive removes its listener from the derived signal
+and releases its reference when it finishes.
+
+Cancellation detection and cleanup have been tested in Node.js.
+Browser compatibility and actual request rejection behavior
+remain subject to later implementation and validation.
 
 ## 24. Notifications
 
@@ -1697,8 +1774,27 @@ L03.1 adds the implemented request foundation codes:
 - `MAX_PENDING_REQUESTS`.
 
 These codes are implemented by the internal allocation
-and registry components. Public request error and delivery
-behavior remains subject to subsequent L03 implementation.
+and registry components.
+
+L03.2.A introduces WebSocketRequestError, a public subclass
+of WebSocketClientError. It preserves the common code and
+message, an explicit deliveryState and an optional correlationId.
+No identifier or delivery classification is inferred by the class.
+
+The common error code type is extended with:
+
+- TRANSPORT_SEND_FAILED.
+- REQUEST_TIMEOUT.
+- REQUEST_CANCELLED.
+
+Existing connection and configuration errors retain their
+original hierarchy and public properties.
+
+L03.2.B also adds requestTimeoutMs as a valid
+WebSocketConfigurationError field.
+
+Actual request error emission and delivery classification remain
+subject to integration and subsequent L03 validation.
 
 The final error code set is refined and tested during implementation.
 

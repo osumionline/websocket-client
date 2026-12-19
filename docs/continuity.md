@@ -94,7 +94,14 @@ L03.1 request correlation foundations, pending request registry,
 configuration and integration were implemented and reviewed
 on 2026-12-19.
 
-The next implementation sub-block is L03.2.
+L03.2.A request error and delivery state foundations and
+L03.2.B request deadlines and cancellation were implemented
+and reviewed on 2026-12-19.
+
+L03.2 remains in progress.
+
+The next implementation sub-block is L03.2.C: unified request
+settlement and resource cleanup.
 
 ## 4. Current implementation state
 
@@ -188,15 +195,29 @@ generator uses secure UUID version 4 generation without a
 non-cryptographic fallback.
 
 Construction and connection lifecycle operations do not generate
-request identifiers. Request sending, settlement, delivery states
-and request cancellation remain to be implemented.
+request identifiers.
 
-P009 is complete. P010 is in progress.
+L03.2.A introduces the public WebSocketRequestError class
+and RequestDeliveryState type. Request-specific errors preserve
+their delivery classification and optional correlation identifier.
 
-The runtime contains 193 passing unit tests across 20 files.
-All four configured CI environments passed at the L03.1.C revision.
+L03.2.B introduces requestTimeoutMs (default 10000 milliseconds)
+and the internal RequestLifetime class. The class uses a monotonic
+deadline, checks expiry independently of timer callback execution,
+isolates cancellation using a derived AbortSignal, and releases
+its timer and cancellation listener before reporting interruption.
 
-The next implementation sub-block is L03.2.
+RequestLifetime is an internal primitive, not a public request API.
+Request execution, actual registration during sending, unified
+settlement, request-specific timeout overrides and full lifecycle
+integration remain to be implemented.
+
+P009 is complete. P008, P010 and P011 remain in progress.
+
+The runtime contains 213 passing unit tests across 22 files.
+All four configured CI environments passed at the L03.2.B revision.
+
+The next implementation sub-block is L03.2.C.
 
 ### asyncapi-to-angular
 
@@ -239,8 +260,22 @@ The completed L03.1 sequence is:
 | L03.1.C   | Configuration and client integration      |
 | L03.1.D   | Documentation consolidation               |
 
-Continue with L03.2: request error foundations, delivery state,
-request deadlines, local cancellation and consistent settlement.
+L03.2 is divided into independently reviewable sub-blocks:
+
+- L03.2.A: Request errors and delivery states (complete).
+- L03.2.B: Request deadlines and cancellation (complete).
+- L03.2.C: Unified settlement and resource cleanup (next).
+- L03.2.D: Regression validation and documentation (pending).
+
+Continue with L03.2.C. Combine the pending request registry,
+request error model and RequestLifetime into a consistent
+one-settlement mechanism. Preserve the exact identity and
+connection generation checks, remove registry entries and release
+resources before completing user promises, and check interruption
+at relevant response and send boundaries.
+
+Request transmission and real protocol response matching must not
+be mistaken for already implemented functionality.
 
 Each sub-block must remain independently reviewable.
 

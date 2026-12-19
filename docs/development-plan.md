@@ -341,8 +341,34 @@ components are ready for subsequent implementation.
 At the L03.1.C revision the runtime contains 193 passing unit
 tests across 20 files, with all four CI jobs passing.
 
-L03.2 is next: request error foundations, delivery state,
-deadlines, cancellation and consistent settlement.
+L03.2 is in progress.
+
+- L03.2.A: Request errors and delivery states (complete).
+- L03.2.B: Request deadlines and cancellation (complete).
+- L03.2.C: Unified settlement and resource cleanup (next).
+- L03.2.D: Regression validation and documentation (pending).
+
+L03.2.A introduces WebSocketRequestError, RequestDeliveryState
+and the additional runtime codes TRANSPORT_SEND_FAILED,
+REQUEST_TIMEOUT and REQUEST_CANCELLED. The delivery state
+is independent of the error code. An allocated correlation
+identifier is preserved when available.
+
+L03.2.B implements the default request timeout configuration
+and the internal RequestLifetime primitive. The deadline is
+monotonic and can be checked independently of timer scheduling.
+Cancellation is isolated from consumer-owned signal listeners.
+The interruption callback runs at most once after resource cleanup.
+
+At the L03.2.B revision the runtime contains 213 passing unit
+tests across 22 files, with all four CI jobs passing.
+
+L03.2.C must implement a common request settlement mechanism
+that integrates identity-safe registry removal, lifetime cleanup,
+delivery-aware request failures and single promise completion.
+L03.2.D will perform regression validation and consolidate the
+complete sub-block. Actual request transmission and protocol
+handling remain subsequent work.
 
 ## 8. L04 - Events and runtime integration
 

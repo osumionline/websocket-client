@@ -458,6 +458,40 @@ These tests validate request management foundations only.
 They do not yet demonstrate real request transmission,
 response settlement, deadlines or cancellation behavior.
 
+### 6.2. Implemented L03.2.A and L03.2.B tests
+
+L03.2.A adds seven tests in
+`tests/unit/requests/websocket-request-error.test.ts`
+covering error inheritance, optional correlation identifiers,
+delivery classifications for cancellation and timeout, and
+preservation of the existing connection and configuration errors.
+
+L03.2.B extends request-config.test.ts to nine tests,
+including request timeout defaults, independent valid timeout
+boundaries, invalid values and absence of request timers
+during client construction.
+
+L03.2.B additionally adds eleven tests in
+`tests/unit/requests/request-lifetime.test.ts` covering:
+
+- Deadline capture without timer scheduling.
+- One notification at the monotonic deadline.
+- Independent detection before a delayed timer callback.
+- Rescheduling when a timer executes early.
+- Already expired deadlines and already aborted signals.
+- Isolation from caller-owned abort listeners.
+- Ignoring synthetic abort events.
+- Cleanup before interruption notification.
+- Idempotent finish and rejection of repeated observation.
+
+The installed TypeScript package consumer verifies public
+request error exports, delivery state typing and request timeout
+configuration.
+
+All 213 tests across 22 files passed at the L03.2.B revision.
+Actual send classification, response matching and combined
+request settlement remain to be implemented and validated.
+
 ## 7. L04 - Events and validation tests
 
 Validate:
