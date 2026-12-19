@@ -14,6 +14,8 @@ const DEFAULT_CONNECTION_TIMEOUT_MS: number = 10000;
 const DEFAULT_CLOSING_TIMEOUT_MS: number = 5000;
 const DEFAULT_REQUEST_TIMEOUT_MS: number = 10000;
 const DEFAULT_MAX_PENDING_REQUESTS: number = 32;
+const DEFAULT_MAX_OUTGOING_MESSAGE_BYTES: number = 65536;
+const DEFAULT_MAX_BUFFERED_OUTGOING_BYTES: number = 262144;
 
 function isConfigurationObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -161,6 +163,31 @@ function normalizeMaxPendingRequests(value: unknown): number {
 }
 
 /**
+ * Validates an outgoing byte limit or applies its configured default.
+ *
+ * @param value - Unvalidated byte limit.
+ * @param defaultValue - Default limit in bytes.
+ * @param field - Configuration field being normalized.
+ * @returns A positive safe integer byte limit.
+ * @throws WebSocketConfigurationError if the limit is invalid.
+ */
+function normalizeByteLimit(
+  value: unknown,
+  defaultValue: number,
+  field: 'maxOutgoingMessageBytes' | 'maxBufferedOutgoingBytes',
+): number {
+  if (value === undefined) {
+    return defaultValue;
+  }
+
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 1) {
+    throw new WebSocketConfigurationError(field, 'Byte limit must be a positive safe integer.');
+  }
+
+  return value;
+}
+
+/**
  * Validates client configuration and applies immutable defaults.
  *
  * @param config - Unvalidated client configuration.
@@ -203,6 +230,17 @@ export default function normalizeConnectionConfig(config: unknown): NormalizedCo
     ),
 
     maxPendingRequests: normalizeMaxPendingRequests(config.maxPendingRequests),
+
+    maxOutgoingMessageBytes: normalizeByteLimit(
+      config.maxOutgoingMessageBytes,
+      DEFAULT_MAX_OUTGOING_MESSAGE_BYTES,
+      'maxOutgoingMessageBytes',
+    ),
+    maxBufferedOutgoingBytes: normalizeByteLimit(
+      config.maxBufferedOutgoingBytes,
+      DEFAULT_MAX_BUFFERED_OUTGOING_BYTES,
+      'maxBufferedOutgoingBytes',
+    ),
 
     correlationIdGenerator: normalizeCorrelationIdGenerator(config.correlationIdGenerator),
   });

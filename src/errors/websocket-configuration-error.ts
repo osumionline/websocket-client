@@ -9,6 +9,8 @@ export type WebSocketConfigurationField =
   | 'closingTimeoutMs'
   | 'requestTimeoutMs'
   | 'maxPendingRequests'
+  | 'maxOutgoingMessageBytes'
+  | 'maxBufferedOutgoingBytes'
   | 'correlationIdGenerator';
 
 export class WebSocketConfigurationError extends WebSocketClientError {

@@ -64,6 +64,9 @@ describe('Request configuration', (): void => {
     expect(config.maxPendingRequests).toBe(32);
     expect(config.correlationIdGenerator).toBe(generateCorrelationId);
     expect(client.getSnapshot().pendingRequests).toBe(0);
+
+    expect(config.maxOutgoingMessageBytes).toBe(65536);
+    expect(config.maxBufferedOutgoingBytes).toBe(262144);
   });
 
   it('should preserve and freeze custom request configuration without generating identifiers', (): void => {
@@ -260,5 +263,84 @@ describe('Request configuration', (): void => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('should preserve and freeze independent outgoing byte limits', (): void => {
+    const input: {
+      url: string;
+      maxOutgoingMessageBytes: number;
+      maxBufferedOutgoingBytes: number;
+    } = {
+      url,
+      maxOutgoingMessageBytes: 4096,
+      maxBufferedOutgoingBytes: 2048,
+    };
+
+    const config: NormalizedConnectionConfig = normalizeConnectionConfig(input);
+
+    input.maxOutgoingMessageBytes = 8192;
+    input.maxBufferedOutgoingBytes = 16384;
+
+    expect(config.maxOutgoingMessageBytes).toBe(4096);
+    expect(config.maxBufferedOutgoingBytes).toBe(2048);
+    expect(Object.isFrozen(config)).toBe(true);
+  });
+
+  it('should accept outgoing byte limit boundaries', (): void => {
+    const values: number[] = [1, Number.MAX_SAFE_INTEGER];
+
+    for (const value of values) {
+      const config: NormalizedConnectionConfig = normalizeConnectionConfig({
+        url,
+        maxOutgoingMessageBytes: value,
+        maxBufferedOutgoingBytes: value,
+      });
+
+      expect(config.maxOutgoingMessageBytes).toBe(value);
+      expect(config.maxBufferedOutgoingBytes).toBe(value);
+    }
+  });
+
+  it('should reject invalid outgoing byte limits', (): void => {
+    const values: readonly unknown[] = [
+      null,
+      true,
+      '65536',
+      0,
+      -1,
+      1.5,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      Number.NEGATIVE_INFINITY,
+      Number.MAX_SAFE_INTEGER + 1,
+    ];
+
+    for (const value of values) {
+      expectConfigurationFailure(
+        { url, maxOutgoingMessageBytes: value },
+        'maxOutgoingMessageBytes',
+      );
+
+      expectConfigurationFailure(
+        { url, maxBufferedOutgoingBytes: value },
+        'maxBufferedOutgoingBytes',
+      );
+    }
+  });
+
+  it('should reject invalid outgoing limits through the public constructor', (): void => {
+    expect((): void => {
+      new WebSocketClient({
+        url,
+        maxOutgoingMessageBytes: 0,
+      });
+    }).toThrow(WebSocketConfigurationError);
+
+    expect((): void => {
+      new WebSocketClient({
+        url,
+        maxBufferedOutgoingBytes: 0,
+      });
+    }).toThrow(WebSocketConfigurationError);
   });
 });

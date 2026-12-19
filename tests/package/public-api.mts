@@ -124,6 +124,8 @@ const config: WebSocketClientConfig = {
   maxPendingRequests: 2,
   correlationIdGenerator,
   requestTimeoutMs: 1500,
+  maxOutgoingMessageBytes: 8192,
+  maxBufferedOutgoingBytes: 32768,
 };
 
 const client: api.WebSocketClient = new api.WebSocketClient(config);
@@ -260,6 +262,51 @@ check(
     invalidOptionsError.correlationId === undefined,
   'The public request options error contract is incorrect.',
 );
+
+const outgoingFields: WebSocketConfigurationField[] = [
+  'maxOutgoingMessageBytes',
+  'maxBufferedOutgoingBytes',
+];
+
+for (const field of outgoingFields) {
+  let limitConfigurationError: unknown;
+
+  try {
+    new api.WebSocketClient({
+      url: 'ws://example.invalid/socket',
+      [field]: 0,
+    });
+  } catch (error: unknown) {
+    limitConfigurationError = error;
+  }
+
+  check(
+    limitConfigurationError instanceof api.WebSocketConfigurationError &&
+      limitConfigurationError.code === 'INVALID_CONFIGURATION' &&
+      limitConfigurationError.field === field,
+    'The public outgoing limit configuration error contract is incorrect.',
+  );
+}
+
+const outgoingErrorCodes: WebSocketClientErrorCode[] = [
+  'MESSAGE_SIZE_LIMIT',
+  'OUTGOING_BUFFER_LIMIT',
+];
+
+for (const code of outgoingErrorCodes) {
+  const outgoingError: api.WebSocketRequestError = new api.WebSocketRequestError(
+    code,
+    'Outgoing limit exceeded.',
+    'not-sent',
+  );
+
+  check(
+    outgoingError.code === code &&
+      outgoingError.deliveryState === 'not-sent' &&
+      outgoingError.correlationId === undefined,
+    'The public outgoing request error contract is incorrect.',
+  );
+}
 
 const internalPath: string = '@osumi/websocket-client/dist/index.js';
 let privateImportBlocked: boolean = false;
