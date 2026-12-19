@@ -289,6 +289,20 @@ the implemented lifecycle using only public exports.
 No production dependencies or public methods were added
 during final L02 validation.
 
+### 7.2. Implemented request management foundation
+
+L03.1 adds a private correlation identifier allocator and
+pending request registry to each client context.
+
+Both objects are created once per client and are retained
+across disconnect and reconnect operations. They remain
+private implementation details.
+
+The constructor does not allocate request identifiers.
+
+No public request execution methods or request settlement
+behavior have been introduced yet.
+
 ## 8. Configuration
 
 Configuration is supplied when constructing the client.
@@ -355,6 +369,28 @@ are frozen.
 
 Configuration normalization does not execute URL
 providers or create transports.
+
+### 8.2. Implemented request configuration
+
+L03.1.C adds the following optional public configuration fields:
+
+| Field                    | Default                   |
+| ------------------------ | ------------------------- |
+| `maxPendingRequests`     | 32                        |
+| `correlationIdGenerator` | Secure UUID v4 generation |
+
+The maximum pending request count must be a positive safe
+integer. The generator is a synchronous function returning
+a fresh UUID version 4 string. Its type,
+`CorrelationIdGenerator`, is exported at the root entry point.
+
+Normalization validates the callable shape of a custom
+generator without executing it. Identifier results are
+validated by the allocator at allocation time.
+
+The normalized configuration is frozen. Invalid configuration
+reports the corresponding field through
+`WebSocketConfigurationError`.
 
 ## 9. Connection URL providers
 
@@ -974,6 +1010,20 @@ transport or provider owns the underlying resources.
 
 Final L02 regression validation was completed during L02.7.
 
+### 13.4. Implemented request generation identity
+
+L03.1.C assigns a unique Symbol to every new connection
+context. The context retains that stable identifier for
+later generation-aware request registration and lookup.
+
+The separate lifecycle generation still changes when an
+explicit reconnection begins, before a replacement connection
+is established. The new connection uses its own generation
+as the current lifecycle generation when establishment starts.
+
+Generation identity is available for future request settlement;
+L03.1 does not yet register or settle actual requests.
+
 ## 14. Default limits and timeouts
 
 The initial defaults are:
@@ -1120,9 +1170,36 @@ Late replies must not settle an unrelated request.
 Cryptographically generated UUIDs provide probabilistic uniqueness.
 Do not claim mathematically guaranteed lifetime uniqueness.
 
-The implementation must define duplicate handling and any bounded
-identifier-retention strategy during L03 without introducing an
-unbounded history of completed requests.
+### 18.1. Implemented identifier allocation
+
+L03.1.A implements `CorrelationIdAllocator` in
+`src/requests/correlation-id-allocator.ts`.
+
+The default generator uses `globalThis.crypto.randomUUID()`.
+There is no insecure fallback if secure generation is unavailable.
+
+Candidates must be valid UUID version 4 strings, including
+the RFC variant. Valid identifiers are canonicalized to lowercase.
+
+The allocator checks both active request identifiers and
+its own ordered history of up to 1024 recently allocated
+identifiers. The oldest entry is removed when that history
+exceeds its limit. Active requests are protected independently
+of history eviction.
+
+A collision triggers another generation attempt, up to a total
+of eight attempts. Invalid results or generator exceptions
+produce `CORRELATION_ID_GENERATION_FAILED`; exhausted collision
+retries produce `CORRELATION_ID_COLLISION`.
+
+The history records allocated identifiers, not just completed
+requests. The allocator is per client and survives reconnections.
+A custom generator must not deliberately reuse identifiers;
+a bounded history cannot guarantee lifetime uniqueness.
+
+The allocator and default generator remain internal to the
+package. Only the `CorrelationIdGenerator` type is publicly
+exported.
 
 ## 19. Pending request management
 
@@ -1150,6 +1227,37 @@ A response must match the pending request identifier, expected
 operation, supported protocol version and current generation.
 
 Validate the expected response contract before resolving the request.
+
+### 19.1. Implemented pending request registry
+
+L03.1.B implements `PendingRequestRegistry<TRequest>` in
+`src/requests/pending-request-registry.ts`.
+
+The internal `PendingRequestIdentity` contains a correlation
+identifier and connection generation. The registry owns a
+private map indexed by correlation identifier.
+
+| Operation        | Responsibility                              |
+| ---------------- | ------------------------------------------- |
+| `size`, `full`   | Current count and capacity state            |
+| `has`            | Check identifier presence                   |
+| `register`       | Reject duplicate keys and excess capacity   |
+| `get`            | Match identifier and generation             |
+| `remove`         | Remove only the exact stored request object |
+| `takeGeneration` | Detach all entries of one generation        |
+| `takeAll`        | Detach all entries                          |
+
+The capacity is a positive safe integer. Duplicate registration
+produces `CORRELATION_ID_COLLISION` and excess capacity
+produces `MAX_PENDING_REQUESTS`.
+
+Bulk detachment removes entries before returning them to the
+caller. The registry does not execute external callbacks,
+manage timers, abort listeners or settle promises.
+
+L03.1.C constructs a registry per client from the normalized
+capacity configuration. Registration and settlement of real
+requests are deferred to subsequent L03 implementation.
 
 ## 20. Pending request settlement
 
@@ -1581,6 +1689,16 @@ to subsequent implementation.
 Exceptions from URL providers and custom transports
 are normalized into sanitized public errors where
 connection establishment fails.
+
+L03.1 adds the implemented request foundation codes:
+
+- `CORRELATION_ID_GENERATION_FAILED`.
+- `CORRELATION_ID_COLLISION`.
+- `MAX_PENDING_REQUESTS`.
+
+These codes are implemented by the internal allocation
+and registry components. Public request error and delivery
+behavior remains subject to subsequent L03 implementation.
 
 The final error code set is refined and tested during implementation.
 

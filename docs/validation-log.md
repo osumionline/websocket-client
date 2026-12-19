@@ -1105,6 +1105,77 @@ Real WebSocket interoperability, Angular consumers,
 STOMP integration and performance measurements remain
 pending. Neither package has been published.
 
+## 2026-12-19 - L03.1 - Request correlation foundations
+
+Status: PASS for implemented foundations.
+
+Repository: `osumionline/websocket-client`.
+
+Source: Maintainer-reported local validation, reviewed source
+revisions and GitHub Actions results.
+
+L03.1.A implements secure correlation identifier allocation.
+
+Revision:
+`f33b2641acc6f73dea5d169a8107fd0cc31367a0d04ca0d4a3d57ad9dcf6019a`.
+
+CI: [50464671232](https://github.com/osumionline/websocket-client/actions/runs/50464671232).
+
+Result: 175 tests across 18 files.
+
+L03.1.B implements the pending request registry.
+
+An initial CI run ([50468332170](https://github.com/osumionline/websocket-client/actions/runs/50468332170))
+failed the ESLint optional chaining rule. The corrected
+implementation passed the matrix.
+
+Corrected revision:
+`f5072151e53325c1c449dca0bab9c555debaf3d4fd816e7099897e2283beda3b`.
+
+CI: [50469128074](https://github.com/osumionline/websocket-client/actions/runs/50469128074).
+
+Result: 186 tests across 19 files.
+
+L03.1.C implements request configuration and internal integration.
+
+Revision:
+`d25e37a4c297982a037dc2e32fd0adb867b84e012dbe1ddfe74bfad5ecbb8637`.
+
+CI: [50472062035](https://github.com/osumionline/websocket-client/actions/runs/50472062035).
+
+All four configured Ubuntu and Windows jobs with Node.js
+24.15.0 and 26.15.0 passed development checks, coverage,
+package inspection and installed package validation.
+
+| Metric                | Result                  |
+| --------------------- | ----------------------- |
+| Unit tests            | 193 passed              |
+| Test files            | 20 passed               |
+| Statement coverage    | 98.81%                  |
+| Branch coverage       | 97.14%                  |
+| Function coverage     | 100%                    |
+| Line coverage         | 98.80%                  |
+| Package size          | 30.7 kB                 |
+| Unpacked package size | 143.6 kB                |
+| Packaged files        | 54                      |
+| Installed consumer    | Passed in all four jobs |
+
+Review of L03.1.C found that the installed consumer's disposal
+state assertion had been replaced instead of preserved alongside
+the new generator inactivity assertion. Restore both assertions
+during L03.1.D. The results above refer to L03.1.C, not to
+the subsequent correction.
+
+P009 is complete. P008, P010 and P011 still require
+subsequent request behavior implementation.
+
+No production dependencies, new request methods or version
+changes were introduced. Actual request transmission and
+settlement remain pending.
+
+L03.1.D consolidates documentation and introduces the mandatory
+JSDoc convention, with a final review tracked as P067.
+
 ## Pending validation
 
 - Real WebSocket transport and lifecycle tests.

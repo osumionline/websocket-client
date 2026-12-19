@@ -281,8 +281,14 @@ versions must produce deterministic generated output.
 ## 14. Current validation status
 
 The initial repository foundations and implemented
-L02 runtime functionality have passed local validation
-reported by the maintainer.
+L02 and L03.1 runtime functionality have passed local
+validation reported by the maintainer.
+
+All four runtime CI jobs also passed at the L03.1.C revision,
+including the installed package consumer. Secure UUID generation
+is deferred until identifier allocation and requires the
+default cryptographic API to be available at that point.
+Browser interoperability remains to be validated.
 
 The GitHub Actions checkout issue has been resolved.
 

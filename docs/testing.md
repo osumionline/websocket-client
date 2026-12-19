@@ -431,6 +431,33 @@ Validate:
 
 Verify that an operation is not automatically replayed.
 
+### 6.1. Implemented L03.1 foundation tests
+
+The runtime contains the following dedicated unit test files:
+
+- `tests/unit/requests/correlation-id-allocator.test.ts`
+  (11 tests): secure generation, invalid results, sanitized
+  failures, lowercase normalization, active and recent identifier
+  collisions, bounded retries and bounded independent histories.
+- `tests/unit/requests/pending-request-registry.test.ts`
+  (11 tests): capacity, duplicate rejection, generation-aware
+  lookup, out-of-order access, identity-safe removal, bulk
+  generation detachment and complete registry detachment.
+- `tests/unit/requests/request-config.test.ts`
+  (7 tests): defaults, immutable configuration, positive safe
+  integer capacity boundaries, invalid generator configuration
+  and generator inactivity during the connection lifecycle.
+
+The installed package consumer also configures a custom
+generator and capacity through the public package API.
+
+At the L03.1.C revision all 193 unit tests in 20 files passed
+in the four configured CI environments.
+
+These tests validate request management foundations only.
+They do not yet demonstrate real request transmission,
+response settlement, deadlines or cancellation behavior.
+
 ## 7. L04 - Events and validation tests
 
 Validate:
@@ -923,6 +950,7 @@ Before publication:
 - Inspect package contents.
 - Install actual npm tarballs.
 - Review public documentation and changelogs.
+- Complete and verify JSDoc for both packages (P067).
 - Review dependency compatibility.
 - Obtain explicit publication approval.
 

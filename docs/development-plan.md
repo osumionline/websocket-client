@@ -315,6 +315,35 @@ Handle correlated and uncorrelated errors without inventing correlations.
 
 Never automatically resend a potentially executed operation.
 
+### 7.1. Implementation progress
+
+L03.1 is complete.
+
+- L03.1.A: Secure UUID version 4 correlation identifier allocation.
+- L03.1.B: Bounded, generation-aware pending request registry.
+- L03.1.C: Request configuration and internal client integration.
+- L03.1.D: Documentation consolidation.
+
+The allocator validates identifier format, canonicalizes
+identifiers to lowercase and rejects collisions with active
+requests and the bounded recent identifier history.
+
+Each client owns an allocator and a pending request registry
+that survive reconnection. Each connection context also owns
+a stable generation identifier.
+
+The default pending request capacity is 32.
+
+No actual request execution or settlement is implemented
+yet. The request configuration and internal request management
+components are ready for subsequent implementation.
+
+At the L03.1.C revision the runtime contains 193 passing unit
+tests across 20 files, with all four CI jobs passing.
+
+L03.2 is next: request error foundations, delivery state,
+deadlines, cancellation and consistent settlement.
+
 ## 8. L04 - Events and runtime integration
 
 Implement event descriptors, event distribution and message validation.
@@ -438,6 +467,14 @@ thresholds into the normal unit test workflow.
 ## 17. L13 - Package preparation
 
 Complete README files, API documentation, examples and changelogs.
+
+Review and complete English JSDoc across both packages (P067).
+Cover every class, constructor, method, getter and named or
+assigned helper function, including private implementation and
+test utilities. Verify descriptions, parameter documentation,
+return values and relevant exceptions against the actual code.
+Review generated classes and methods as part of the generator
+output documentation. Complete the review before publication.
 
 Review dependencies, supported versions and licenses.
 

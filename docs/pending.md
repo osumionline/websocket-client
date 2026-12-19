@@ -37,8 +37,8 @@ diagnostic evidence and successful workflow runs.
 | P006 | Lifecycle concurrency behavior            | L02     | Completed   |
 | P007 | Closing timeout and cleanup semantics     | L02     | Completed   |
 | P008 | Public runtime error interfaces           | L02/L03 | In progress |
-| P009 | Correlation identifier collision policy   | L03     | Open        |
-| P010 | Pending request settlement implementation | L03     | Open        |
+| P009 | Correlation identifier collision policy   | L03     | Completed   |
+| P010 | Pending request settlement implementation | L03     | In progress |
 | P011 | Delivery state and cancellation errors    | L03     | Open        |
 | P012 | Exact JSON depth and node counting rules  | L04     | Open        |
 | P013 | Raw JSON parser implementation strategy   | L04     | Open        |
@@ -113,6 +113,19 @@ timeouts, transport closing failures and terminal client
 errors are implemented and tested.
 
 Request-related error behavior remains subject to L03.
+
+P009 was completed during L03.1. The allocator validates UUID
+version 4 identifiers and canonicalizes them to lowercase.
+It protects active identifiers and maintains a per-client
+history of up to 1024 recently allocated identifiers, with
+at most eight attempts per allocation. Invalid generation
+and collision exhaustion produce typed errors.
+
+P010 is in progress. L03.1 implements the bounded registry,
+generation-aware lookup, identity-safe removal and bulk
+detachment. Actual request registration during sending,
+deadlines, cancellation, counters and promise settlement
+remain subject to subsequent L03 implementation.
 
 The architecture documentation contains the agreed design
 constraints and proposed defaults.
@@ -196,6 +209,13 @@ of private workplace infrastructure.
 | P064 | Explicit publication approval                | L14     |
 | P065 | GitHub releases                              | L14     |
 | P066 | Published package smoke tests                | L14     |
+| P067 | JSDoc coverage and accuracy review          | L13     |
+
+P067 covers both repositories. Review all classes, constructors,
+methods, getters and named or assigned helper functions, including
+private code and test utilities. Complete missing English JSDoc
+and verify documented parameters, return values and exceptions
+before publication.
 
 Pre-1.0 releases may be considered after verified integration
 milestones and explicit maintainer approval.

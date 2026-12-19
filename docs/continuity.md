@@ -90,7 +90,11 @@ and documentation were completed on 2026-12-18.
 
 L02 is complete.
 
-The next implementation block is L03.
+L03.1 request correlation foundations, pending request registry,
+configuration and integration were implemented and reviewed
+on 2026-12-19.
+
+The next implementation sub-block is L03.2.
 
 ## 4. Current implementation state
 
@@ -159,7 +163,8 @@ of the internal connection cancellation signal.
 Dedicated joint regression tests validate these guarantees
 across cancellation, reconnection, timeout and disposal.
 
-The runtime contains 164 passing unit tests across 17 files.
+At the end of L02, the runtime contained 164 passing unit
+tests across 17 files.
 
 All four configured CI environments passed.
 
@@ -174,10 +179,24 @@ The L02 acceptance criteria have been reviewed.
 P005, P006 and P007 are complete. P008 remains in progress
 until request error behavior is implemented during L03.
 
-Request correlation, event handling and RxJS integration
-remain to be implemented in subsequent blocks.
+L03.1 implements the correlation identifier allocator, bounded
+recent identifier history, generation-aware pending request
+registry and per-client request management configuration.
 
-The next implementation block is L03.
+The default request capacity is 32. The default identifier
+generator uses secure UUID version 4 generation without a
+non-cryptographic fallback.
+
+Construction and connection lifecycle operations do not generate
+request identifiers. Request sending, settlement, delivery states
+and request cancellation remain to be implemented.
+
+P009 is complete. P010 is in progress.
+
+The runtime contains 193 passing unit tests across 20 files.
+All four configured CI environments passed at the L03.1.C revision.
+
+The next implementation sub-block is L03.2.
 
 ### asyncapi-to-angular
 
@@ -208,12 +227,20 @@ The completed L02 implementation sequence is:
 | L02.6     | Generation isolation, reentrancy and resource cleanup (complete)    |
 | L02.7     | L02 regression validation and documentation (complete)              |
 
-The next block is L03: requests, correlation, cancellation
+L03 implements requests, correlation, cancellation
 and errors.
 
-Begin with pending request foundations and the correlation
-identifier policy before implementing request execution
-and response settlement.
+The completed L03.1 sequence is:
+
+| Sub-block | Responsibility                                  |
+| --------- | ----------------------------------------------- |
+| L03.1.A   | Correlation identifier allocation               |
+| L03.1.B   | Generation-aware pending request registry       |
+| L03.1.C   | Configuration and client integration            |
+| L03.1.D   | Documentation consolidation                     |
+
+Continue with L03.2: request error foundations, delivery state,
+request deadlines, local cancellation and consistent settlement.
 
 Each sub-block must remain independently reviewable.
 
@@ -223,6 +250,15 @@ integration remain subject to subsequent blocks.
 ## 6. Development conventions
 
 - English code, comments and identifiers.
+- JSDoc for all classes, constructors, methods, getters and
+  named or assigned helper functions, including private members.
+- Class JSDoc briefly explains the class responsibility.
+- Function and method JSDoc explains behavior, parameters
+  through `@param`, return values through `@returns` where
+  applicable, and relevant exceptions through `@throws`.
+- Document new or modified methods and functions during
+  development; review existing omissions in both packages
+  during L13 (P067).
 - Strict TypeScript.
 - Explicit variable, property, parameter and return types.
 - Default export for files exporting one entity.

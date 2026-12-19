@@ -142,6 +142,24 @@ Uncorrelated errors must remain uncorrelated.
 The policy for resolving pending operations after an uncorrelated
 native error will be specified by the communication profile.
 
+L03.1 implements correlation allocation with secure UUID
+version 4 generation by default, without an insecure fallback.
+
+Identifiers are validated and canonicalized to lowercase.
+Collisions with active request identifiers or any of the
+1024 most recently allocated identifiers are retried, with
+a maximum of eight generation attempts per allocation.
+
+The history is per client and survives reconnection.
+It is bounded, not a proof of lifetime uniqueness.
+
+A custom synchronous generator must produce fresh UUID
+version 4 identifiers without deliberately reusing them
+during the client lifetime.
+
+Reject invalid generation results and exhausted collision
+retries with sanitized typed errors.
+
 ## ADR-011 - Strict runtime validation
 
 Status: Accepted.
@@ -289,6 +307,18 @@ Status: Accepted.
 Use strict TypeScript and explicit typing.
 
 Code, comments and identifiers are written in English.
+
+All classes require concise JSDoc describing their responsibility.
+
+All constructors, methods, getters and named or assigned helper
+functions, including private members and test utilities, require
+English JSDoc explaining their behavior. Document every input
+parameter with `@param`, return values with `@returns` where
+applicable, and relevant exceptions with `@throws`.
+
+Apply this convention to new and modified code immediately.
+A complete review of remaining JSDoc omissions and accuracy
+in both libraries is scheduled for L13 (P067).
 
 Use default exports for files exporting one entity.
 

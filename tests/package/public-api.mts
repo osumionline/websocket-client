@@ -158,6 +158,7 @@ try {
   await client.connect();
   await client.dispose();
 
+  check(client.getSnapshot().state === 'disposed', 'Disposal failed.');
   check(correlationGeneratorCalls === 0, 'Lifecycle operations generated a request identifier.');
   check(transports.length === 3, 'Unexpected number of transports.');
   check(
