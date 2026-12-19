@@ -209,7 +209,7 @@ of private workplace infrastructure.
 | P064 | Explicit publication approval                | L14     |
 | P065 | GitHub releases                              | L14     |
 | P066 | Published package smoke tests                | L14     |
-| P067 | JSDoc coverage and accuracy review          | L13     |
+| P067 | JSDoc coverage and accuracy review           | L13     |
 
 P067 covers both repositories. Review all classes, constructors,
 methods, getters and named or assigned helper functions, including

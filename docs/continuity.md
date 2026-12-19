@@ -232,12 +232,12 @@ and errors.
 
 The completed L03.1 sequence is:
 
-| Sub-block | Responsibility                                  |
-| --------- | ----------------------------------------------- |
-| L03.1.A   | Correlation identifier allocation               |
-| L03.1.B   | Generation-aware pending request registry       |
-| L03.1.C   | Configuration and client integration            |
-| L03.1.D   | Documentation consolidation                     |
+| Sub-block | Responsibility                            |
+| --------- | ----------------------------------------- |
+| L03.1.A   | Correlation identifier allocation         |
+| L03.1.B   | Generation-aware pending request registry |
+| L03.1.C   | Configuration and client integration      |
+| L03.1.D   | Documentation consolidation               |
 
 Continue with L03.2: request error foundations, delivery state,
 request deadlines, local cancellation and consistent settlement.
