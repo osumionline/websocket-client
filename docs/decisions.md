@@ -146,6 +146,19 @@ been notified, cancellation takes precedence. Once notified, an
 interruption cannot be emitted again. This policy does not imply
 remote operation cancellation or rollback.
 
+L03.2.C introduces one-way delivery classification through
+PendingRequestManager. A request is initially not-sent and
+can transition to possibly-sent only once, after interruption
+checking and immediately before the future transport send call.
+A response cannot resolve an unmarked request. A later send
+failure cannot overwrite an already accepted response.
+
+L03.2.D checks cancellation and completion after a monotonic
+clock reading, before scheduling or reporting expiry. The timer
+is calculated from a single reading to avoid retaining resources
+after reentrant completion. Internal regression tests validate
+these boundaries without implementing real transport sending.
+
 ## ADR-010 - Correlation integrity
 
 Status: Accepted.
@@ -180,6 +193,19 @@ during the client lifetime.
 
 Reject invalid generation results and exhausted collision
 retries with sanitized typed errors.
+
+L03.2.C requires exact immutable handle identity together with
+correlation identifier and generation to settle an active entry.
+Before completing promises, remove entries by identity, release
+their lifetime resources and publish the live pending count.
+For bulk rejection, detach and clean the entire affected batch
+before notifying observers. Reentrant registrations or callbacks
+cannot complete an obsolete entry or remove a replacement.
+
+The request manager is internal. Actual connection readiness,
+current generation checks and protocol contract matching must
+still be enforced by the future request execution and response
+processing paths.
 
 ## ADR-011 - Strict runtime validation
 

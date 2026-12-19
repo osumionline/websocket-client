@@ -128,14 +128,22 @@ and collision exhaustion produce typed errors.
 P010 is in progress. L03.1 implements the bounded registry,
 generation-aware lookup, identity-safe removal and bulk
 detachment. L03.2.B implements the deadline and cancellation
-primitive. Unified registry removal, actual request registration,
-counters and promise settlement remain pending.
+primitive. L03.2.C combines these through PendingRequestManager
+with immutable handles, identity-safe unique settlement,
+lifetime cleanup, live pending counts and bulk rejection.
+L03.2.D validates these guarantees with reentrant and repeated
+settlement regressions. Actual request registration during
+execution, real response matching and lifecycle integration
+remain pending.
 
-P011 is in progress. L03.2.A implements delivery-aware errors
-and L03.2.B implements local interruption detection and cleanup.
-The actual delivery transition at the transport send boundary,
-request-aware cancellation and timeout rejection, and connection
-loss settlement still require integration and regression tests.
+P011 is in progress. L03.2.A implements delivery-aware errors,
+L03.2.B implements local interruption detection and cleanup,
+and L03.2.C implements request-aware error rejection and the
+one-way markSendAttempt transition. Send and response boundary
+checks and reentrant cancellation have been tested internally
+in L03.2.C and L03.2.D. The actual transport send boundary and
+connection loss, disconnection, reconnection and disposal
+settlement still require integration and validation.
 
 The architecture documentation contains the agreed design
 constraints and proposed defaults.

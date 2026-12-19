@@ -334,19 +334,20 @@ a stable generation identifier.
 
 The default pending request capacity is 32.
 
-No actual request execution or settlement is implemented
-yet. The request configuration and internal request management
-components are ready for subsequent implementation.
+At the end of L03.1 no actual request execution or settlement
+was implemented. The request configuration and internal request
+management components were ready for subsequent implementation.
 
 At the L03.1.C revision the runtime contains 193 passing unit
 tests across 20 files, with all four CI jobs passing.
 
-L03.2 is in progress.
+L03.2 is complete.
 
-- L03.2.A: Request errors and delivery states (complete).
-- L03.2.B: Request deadlines and cancellation (complete).
-- L03.2.C: Unified settlement and resource cleanup (next).
-- L03.2.D: Regression validation and documentation (pending).
+- L03.2.A: Request errors and delivery states.
+- L03.2.B: Request deadlines and cancellation.
+- L03.2.C: Unified settlement and resource cleanup.
+- L03.2.D.1: Joint regressions and lifetime hardening.
+- L03.2.D.2: Documentation consolidation.
 
 L03.2.A introduces WebSocketRequestError, RequestDeliveryState
 and the additional runtime codes TRANSPORT_SEND_FAILED,
@@ -363,12 +364,45 @@ The interruption callback runs at most once after resource cleanup.
 At the L03.2.B revision the runtime contains 213 passing unit
 tests across 22 files, with all four CI jobs passing.
 
-L03.2.C must implement a common request settlement mechanism
-that integrates identity-safe registry removal, lifetime cleanup,
-delivery-aware request failures and single promise completion.
-L03.2.D will perform regression validation and consolidate the
-complete sub-block. Actual request transmission and protocol
-handling remain subsequent work.
+L03.2.C implements PendingRequestManager, an internal per-client
+manager combining registry removal, lifetime cleanup, live
+pending request counts, conservative delivery classification
+and single promise settlement. Immutable handles preserve
+exact request identity. Bulk rejection supports one generation
+or all current entries. The manager detects interruption before
+send or response settlement and refuses duplicate attempts.
+
+At the L03.2.C revision the runtime contains 227 passing unit
+tests across 23 files, with all four CI jobs passing.
+
+L03.2.D.1 prevents scheduling after reentrant lifetime completion
+and adds six joint regression tests. The final implementation
+contains 233 passing unit tests across 24 files, with all four
+CI jobs and the installed package consumer passing.
+
+L03.2.D.2 consolidates the implementation and validation record.
+Actual request transmission and protocol handling are not
+implemented by this block.
+
+### 7.2. Next implementation block
+
+L03.3 will integrate request execution with transport sending
+and the existing logical connection lifecycle.
+
+Begin with L03.3.A: the request execution contract, request-specific
+options and pre-send checks. Review and finalize the required
+internal and public interfaces before implementing transmission.
+
+Subsequent implementation must preserve bounded registration,
+pre-send interruption checks, current connection generation
+and exact request identity. Mark possible delivery immediately
+before entering the transport send call. Use the existing
+settlement mechanism on send failure and lifecycle invalidation.
+
+Actual protocol response matching and the remaining L03
+acceptance criteria must be implemented and validated before
+closing L03. Do not equate the existing internal manager tests
+with real WebSocket interoperability.
 
 ## 8. L04 - Events and runtime integration
 

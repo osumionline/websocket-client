@@ -1259,6 +1259,120 @@ were introduced.
 
 Next: L03.2.C, unified request settlement and resource cleanup.
 
+## 2026-12-19 - L03.2.A/B - Documentation consolidation CI
+
+Status: PASS.
+
+The shared documentation and runtime architecture consolidation
+commits were reviewed and both configured CI matrices passed.
+
+- Runtime revision: `0b469cb434bf9cc7aaf6bbdebf100d7ab9edde9206f25a99cbb865ef1cb40951`.
+- Runtime CI: [50494305483](https://github.com/osumionline/websocket-client/actions/runs/50494305483).
+- Generator revision: `9f5c871c4c2d9a6b16a47fdfec76bcdc6850aef469951f1c2160719894ff0940`.
+- Generator CI: [50494423603](https://github.com/osumionline/asyncapi-to-angular/actions/runs/50494423603).
+
+The runtime had 213 passing tests across 22 files. The generator
+had 11 passing tests across two files. No production changes
+were introduced by the documentation commits.
+
+## 2026-12-19 - L03.2.C - Unified settlement
+
+Status: PASS for implemented internal functionality.
+
+Repository: `osumionline/websocket-client`.
+
+Source: Maintainer-reported local validation, independently
+reviewed source revision and GitHub Actions results.
+
+Revision:
+`6af3816f7f1df1ad792165c43cf3ad1263737bb6a15ca98bdb6229235b8abc4e`.
+
+CI: [50500810742](https://github.com/osumionline/websocket-client/actions/runs/50500810742).
+
+All four configured Ubuntu and Windows jobs with Node.js
+24.15.0 and 26.15.0 passed development checks, coverage,
+package inspection and installed package validation.
+
+Results recorded in the successful Windows Node.js 24 job:
+
+- Unit tests: 227 passed across 23 files.
+- Statement coverage: 98.25%.
+- Branch coverage: 95.84%.
+- Function coverage: 100%.
+- Line coverage: 98.24%.
+- Package size: 42.9 kB; unpacked size: 198.2 kB.
+- Packaged files: 63.
+- Installed consumer: passed in all four jobs.
+
+PendingRequestManager combines the registry with RequestLifetime
+and delivery-aware errors. Fourteen dedicated tests validate
+immutable handle identity, unique settlement, synchronous
+interruption, count publication, delivery boundaries, capacity
+and generation-specific or complete rejection.
+
+A single manager is constructed per client, reusing the state
+store. Actual request execution, transport send operations and
+public lifecycle rejection integration remain pending.
+
+## 2026-12-19 - L03.2.D.1 - Joint regression validation
+
+Status: PASS.
+
+Repository: `osumionline/websocket-client`.
+
+Source: Maintainer-reported local validation, independently
+reviewed source revision and GitHub Actions job logs.
+
+Revision:
+`232905f02a0114e5be5918f401370bb6df5a831cfe5bca4c8613a49bcfa45c57`.
+
+CI: [50508965537](https://github.com/osumionline/websocket-client/actions/runs/50508965537).
+
+All four jobs passed development checks, coverage, package
+inspection and installed package validation:
+
+- Ubuntu, Node.js 24.15.0: PASS.
+- Ubuntu, Node.js 26.15.0: PASS.
+- Windows, Node.js 24.15.0: PASS.
+- Windows, Node.js 26.15.0: PASS.
+
+All four job logs report identical test, coverage and package
+results:
+
+- Unit tests: 233 passed across 24 files.
+- Statement coverage: 98.12%.
+- Branch coverage: 95.65%.
+- Function coverage: 100%.
+- Line coverage: 98.11%.
+- Package size: 43.2 kB; unpacked size: 200.5 kB.
+- Packaged files: 63.
+- Installed consumer: passed in all four jobs.
+
+Review of L03.2.C reproduced a timer scheduled after reentrant
+cancellation during an injected internal clock reading.
+L03.2.D.1 corrects this by evaluating scheduling with one
+monotonic reading and rechecking completion and cancellation.
+
+Two new lifetime tests and four combined request regression
+tests validate the changes. The regression suite checks
+reentrant cancellation, response settlement followed by a send
+failure, reentrant count notification and 32 mixed settlement
+cycles (96 internal requests).
+
+The repeated cycles demonstrate deterministic recovery of the
+registry capacity and release of request timers. They do not
+establish a performance baseline or prove absence of memory leaks.
+
+L03.2.A-D.1 add 40 unit tests in total. L03.2.D.2 consolidates
+the documentation. L03.2 is complete for its internal
+foundations; P008, P010 and P011 remain in progress pending
+actual request execution, transport and lifecycle integration.
+
+No new production dependencies, package version changes or
+public request execution methods were introduced.
+
+Next: L03.3.A, request execution contract and pre-send checks.
+
 ## Pending validation
 
 - Real WebSocket transport and lifecycle tests.

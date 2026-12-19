@@ -94,14 +94,15 @@ L03.1 request correlation foundations, pending request registry,
 configuration and integration were implemented and reviewed
 on 2026-12-19.
 
-L03.2.A request error and delivery state foundations and
-L03.2.B request deadlines and cancellation were implemented
+L03.2 request errors, delivery states, deadlines, cancellation,
+unified settlement and regression validation were implemented
 and reviewed on 2026-12-19.
 
-L03.2 remains in progress.
+L03.2 is complete for the internal request management foundations.
 
-The next implementation sub-block is L03.2.C: unified request
-settlement and resource cleanup.
+The next implementation block is L03.3: request execution
+and transport integration. Begin with L03.3.A, the request
+execution contract and pre-send checks.
 
 ## 4. Current implementation state
 
@@ -207,17 +208,39 @@ deadline, checks expiry independently of timer callback execution,
 isolates cancellation using a derived AbortSignal, and releases
 its timer and cancellation listener before reporting interruption.
 
-RequestLifetime is an internal primitive, not a public request API.
-Request execution, actual registration during sending, unified
-settlement, request-specific timeout overrides and full lifecycle
-integration remain to be implemented.
+L03.2.C introduces the internal PendingRequestManager. Each
+client owns one manager containing its bounded registry.
+The manager returns immutable request handles, matches exact
+identity and generation, and releases registry entries and
+lifetime resources before updating the state snapshot count
+and completing promises. A request may be marked possibly-sent
+only once. Send and response boundaries check interruption.
 
-P009 is complete. P008, P010 and P011 remain in progress.
+Generation-specific and complete bulk rejection detach all
+affected entries and release all their resources before publishing
+the count. The manager preserves typed delivery-aware failures,
+including synchronous cancellation and expired deadlines.
 
-The runtime contains 213 passing unit tests across 22 files.
-All four configured CI environments passed at the L03.2.B revision.
+L03.2.D.1 hardens RequestLifetime against reentrant clock
+readings and adds combined settlement regressions. Scheduling
+uses one monotonic reading, then rechecks cancellation and
+completion. The joint tests cover reentrant cancellation and
+cleanup, synchronous resolution followed by a send error, and
+32 deterministic cycles containing 96 internal requests.
 
-The next implementation sub-block is L03.2.C.
+Request execution, actual transport sending, request-specific
+timeout overrides, protocol response matching and integration
+of generation rejection with the public lifecycle remain pending.
+There is no public request execution API yet.
+
+P009 is complete. P008, P010 and P011 remain in progress until
+actual request execution and its lifecycle paths are integrated.
+
+The runtime contains 233 passing unit tests across 24 files.
+All four configured CI environments passed at the L03.2.D.1
+revision, including the installed package consumer.
+
+The next implementation sub-block is L03.3.A.
 
 ### asyncapi-to-angular
 
@@ -260,27 +283,32 @@ The completed L03.1 sequence is:
 | L03.1.C   | Configuration and client integration      |
 | L03.1.D   | Documentation consolidation               |
 
-L03.2 is divided into independently reviewable sub-blocks:
+The completed L03.2 sequence is:
 
-- L03.2.A: Request errors and delivery states (complete).
-- L03.2.B: Request deadlines and cancellation (complete).
-- L03.2.C: Unified settlement and resource cleanup (next).
-- L03.2.D: Regression validation and documentation (pending).
+- L03.2.A: Request errors and delivery states.
+- L03.2.B: Request deadlines and cancellation.
+- L03.2.C: Unified settlement and resource cleanup.
+- L03.2.D.1: Joint regression validation and lifetime hardening.
+- L03.2.D.2: Documentation consolidation.
 
-Continue with L03.2.C. Combine the pending request registry,
-request error model and RequestLifetime into a consistent
-one-settlement mechanism. Preserve the exact identity and
-connection generation checks, remove registry entries and release
-resources before completing user promises, and check interruption
-at relevant response and send boundaries.
+Continue with L03.3.A: define the request execution contract,
+request-specific options and pre-send checks. Review the existing
+architecture and current source before finalizing the method
+and descriptor types. Then integrate the existing manager,
+allocator, request lifetime and current connection identity with
+the actual send boundary and lifecycle invalidation.
 
-Request transmission and real protocol response matching must not
-be mistaken for already implemented functionality.
+Preserve validation before sending, local deadlines, conservative
+delivery classification and exact generation/identity matching.
+Check the current connection and request after reentrant operations.
+Do not automatically resend a possibly-sent operation.
+
+The internal settlement tests do not demonstrate actual request
+transmission or real protocol response matching. Both remain
+subsequent implementation work. Full protocol validation, automatic
+reconnection and Angular integration remain subject to later blocks.
 
 Each sub-block must remain independently reviewable.
-
-Full protocol validation, automatic reconnection and Angular
-integration remain subject to subsequent blocks.
 
 ## 6. Development conventions
 

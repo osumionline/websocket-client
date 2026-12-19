@@ -281,13 +281,14 @@ versions must produce deterministic generated output.
 ## 14. Current validation status
 
 The initial repository foundations and implemented
-L02, L03.1 and L03.2.A/B runtime functionality have passed
+L02, L03.1 and L03.2 runtime functionality have passed
 local validation reported by the maintainer.
 
-All four runtime CI jobs also passed at the L03.2.B revision,
-including the installed package consumer. Secure UUID generation
-is deferred until identifier allocation and requires the
-default cryptographic API to be available at that point.
+All four runtime CI jobs passed at the final L03.2.D.1 revision,
+including 233 unit tests and the installed package consumer.
+Secure UUID generation is deferred until identifier allocation
+and requires the default cryptographic API to be available
+at that point.
 
 RequestLifetime uses performance.now() and, when cancellation
 is supplied, AbortSignal.any() to isolate the internal signal.
@@ -295,6 +296,12 @@ These standard APIs have been exercised in the configured
 Node.js CI environments. Their real-browser behavior and
 compatibility remain subject to browser integration validation.
 No fallback or additional runtime dependency has been introduced.
+
+PendingRequestManager and the joint regressions exercise
+identity-safe settlement, conservative delivery classification,
+reentrant cancellation and timer cleanup in all four Node.js
+CI environments. These tests do not validate actual request
+transmission or browser cancellation behavior.
 
 The GitHub Actions checkout issue has been resolved.
 

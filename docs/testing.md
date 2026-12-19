@@ -489,8 +489,53 @@ request error exports, delivery state typing and request timeout
 configuration.
 
 All 213 tests across 22 files passed at the L03.2.B revision.
-Actual send classification, response matching and combined
-request settlement remain to be implemented and validated.
+At that revision actual send classification, response matching
+and combined request settlement remained pending.
+
+### 6.3. Implemented L03.2.C and L03.2.D tests
+
+L03.2.C adds fourteen tests in
+`tests/unit/requests/pending-request-manager.test.ts` covering:
+
+- Registration, immutable handles, count updates and capacity.
+- Single settlement and identity-safe rejection.
+- Prevention of premature response acceptance and duplicate send attempts.
+- Delivery classification before and after a marked send attempt.
+- Deadline checks at send and response boundaries.
+- Synchronous expiry and cancellation during registration.
+- Registration collision and capacity failures.
+- Obsolete and forged request handles.
+- Generation-specific and complete bulk rejection.
+- Resource cleanup before reentrant count notification.
+- Lifetime reuse protection and cleanup after unexpected observation failure.
+
+At the L03.2.C revision, 227 tests across 23 files passed.
+
+L03.2.D.1 extends the lifetime suite to thirteen tests,
+including cancellation during a monotonic clock reading and
+cancellation precedence during deadline evaluation.
+
+Four additional tests in
+`tests/unit/requests/pending-request-regression.test.ts` cover:
+
+- Reentrant send and response checks during caller cancellation.
+- Synchronous successful settlement followed by a send failure.
+- Reentrant single request cleanup and replacement registration.
+- Thirty-two deterministic mixed settlement cycles using the
+  allocator and manager, with 96 requests in total.
+
+Each mixed cycle verifies capacity recovery, zero pending entries
+and zero remaining request timers. This is a deterministic
+cleanup regression, not a memory-leak proof or performance benchmark.
+
+At the final L03.2.D.1 revision all 233 tests across 24 files
+passed in the four CI environments, including the installed
+package consumer in every job.
+
+The tests exercise the internal request manager, not actual
+transport transmission, public request execution or real
+protocol response matching. Those acceptance checks remain
+pending.
 
 ## 7. L04 - Events and validation tests
 

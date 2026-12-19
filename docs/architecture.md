@@ -294,14 +294,21 @@ during final L02 validation.
 L03.1 adds a private correlation identifier allocator and
 pending request registry to each client context.
 
-Both objects are created once per client and are retained
-across disconnect and reconnect operations. They remain
+L03.2.C introduces PendingRequestManager, which owns the registry
+and coordinates request lifetimes, delivery classification,
+settlement and pending request count updates.
+
+The allocator and manager are created once per client and
+retained across disconnect and reconnect operations. They remain
 private implementation details.
 
-The constructor does not allocate request identifiers.
+The constructor does not allocate identifiers or schedule
+request timers.
 
-No public request execution methods or request settlement
-behavior have been introduced yet.
+The manager implements internal request settlement. No public
+request execution method, actual transport sending or public
+lifecycle integration of pending request rejection has been
+implemented yet.
 
 ## 8. Configuration
 
@@ -1030,8 +1037,11 @@ explicit reconnection begins, before a replacement connection
 is established. The new connection uses its own generation
 as the current lifecycle generation when establishment starts.
 
-Generation identity is available for future request settlement;
-L03.1 does not yet register or settle actual requests.
+L03.2.C uses generation identity in the request manager.
+Lookup matches correlation identifier and generation, and
+settlement additionally requires the exact immutable handle.
+Actual request execution must still check the current client
+connection before registration, sending and response processing.
 
 ## 14. Default limits and timeouts
 
@@ -1265,8 +1275,9 @@ caller. The registry does not execute external callbacks,
 manage timers, abort listeners or settle promises.
 
 L03.1.C constructs a registry per client from the normalized
-capacity configuration. Registration and settlement of real
-requests are deferred to subsequent L03 implementation.
+capacity configuration. L03.2.C transfers registry ownership
+to the per-client PendingRequestManager. Actual registration
+for transport sending remains subsequent work.
 
 ## 20. Pending request settlement
 
@@ -1292,6 +1303,61 @@ Late replies are ignored or reported through sanitized diagnostics.
 
 A reply with an unknown correlation identifier must not resolve
 another request.
+
+### 20.1. Implemented unified request settlement
+
+L03.2.C implements PendingRequestManager in
+`src/requests/pending-request-manager.ts` and constructs one
+manager per client using the existing state store and capacity.
+
+The manager owns the registry and returns an immutable
+PendingRequest handle containing the correlation identifier,
+connection generation and internal Promise of unknown.
+The handle has no direct reference to the manager, lifetime,
+delivery state or completion callbacks. Registered entries
+retain those internal resources until settlement.
+
+Registration requires a fresh RequestLifetime that has never
+started observation or finished. The lifetime deadline can
+therefore be captured before registration. Register the entry
+before starting lifetime observation, which may report an
+interruption synchronously. An unexpected observation failure
+during registration removes the entry and releases the lifetime.
+
+Duplicate identifiers and exhausted capacity reject the returned
+promise with a delivery-aware request error without removing
+existing entries. An already detected cancellation or expiry
+takes precedence over the proposed failure.
+
+The manager provides size, full, has, get, register, markSendAttempt,
+resolve, reject, rejectGeneration and rejectAll operations.
+Lookup requires the identifier and generation. Individual settlement
+requires exact handle identity and removes only the corresponding
+registry entry.
+
+All completion paths release the affected lifetime resources
+before publishing the live registry size and resolving or
+rejecting promises. A count observer can reenter the manager;
+obsolete handles and callbacks cannot settle a replacement
+entry. Bulk rejection detaches the affected batch before
+releasing all of its lifetimes, publishing the current count
+and completing its promises.
+
+markSendAttempt checks interruption, rechecks identity and
+marks possible delivery only once. resolve checks interruption
+before accepting an already validated response for a marked
+request. An expired request is rejected even when its timer
+has not executed. A response accepted before a later send
+exception cannot be overwritten by that exception.
+
+The manager does not open a transport, allocate identifiers
+by itself, match protocol descriptors or verify the client's
+current logical connection. The actual caller must use the
+allocator, validate the active connection and wire the send
+and lifecycle paths to the manager.
+
+L03.2.D.1 validates combined request settlement, reentrant
+cancellation, cleanup and repeated request cycles.
 
 ## 21. Delivery state
 
@@ -1323,10 +1389,15 @@ entry point. WebSocketRequestError carries that state independently
 of its error code and may preserve a locally allocated correlation
 identifier.
 
-Actual send classification is not yet integrated. Future request
-execution must mark a request possibly-sent before entering
-transport.send(), including synchronous reentrant callbacks.
-The state must never change back to not-sent after a send attempt.
+L03.2.C implements the one-way markSendAttempt transition in
+the internal manager. The caller must invoke it immediately
+before entering transport.send(), after pre-send validation
+and a current connection check. A successful transition is
+not proof that send has run or that the remote system received
+the operation. The state cannot return to not-sent.
+
+The actual transport send path and lifecycle rejection
+integration remain to be implemented.
 
 ## 22. Timeouts
 
@@ -1378,10 +1449,22 @@ finishes itself and releases these resources. The callback
 receives REQUEST_TIMEOUT or REQUEST_CANCELLED; it does not
 receive the consumer's arbitrary cancellation reason.
 
-RequestLifetime is internal. It does not update the registry
-or settle the request promise. L03.2.C must integrate those
-responsibilities and ensure that response processing rejects
-an expired request even if its timer has not run.
+RequestLifetime is internal. It does not directly update the
+registry or settle promises. L03.2.C integrates it with
+PendingRequestManager as described in section 20.1.
+
+The canStart getter prevents reuse of an active or finished
+lifetime during registration.
+
+L03.2.D.1 evaluates scheduling with a single monotonic clock
+reading, then rechecks completion and cancellation. A reentrant
+cancellation during the clock reading cannot schedule a timer
+after lifetime cleanup. Deadline evaluation also rechecks
+cancellation after reading the clock.
+
+The internal clock is a trusted monotonic source, replaceable
+for deterministic tests. It is not a consumer configuration
+option.
 
 ## 23. Local cancellation
 
@@ -1415,9 +1498,15 @@ An already aborted signal is detected before scheduling a timer.
 The primitive removes its listener from the derived signal
 and releases its reference when it finishes.
 
-Cancellation detection and cleanup have been tested in Node.js.
-Browser compatibility and actual request rejection behavior
-remain subject to later implementation and validation.
+L03.2.C integrates local interruption with the manager's
+delivery-aware rejection and cleanup. L03.2.D validates
+reentrant send and response checks during caller cancellation
+even when a caller listener stops event propagation.
+
+These internal behaviors have been tested in the configured
+Node.js CI environments. Actual transport sending, public request
+execution and real browser compatibility remain subject to
+later implementation and validation.
 
 ## 24. Notifications
 
@@ -1793,8 +1882,12 @@ original hierarchy and public properties.
 L03.2.B also adds requestTimeoutMs as a valid
 WebSocketConfigurationError field.
 
-Actual request error emission and delivery classification remain
-subject to integration and subsequent L03 validation.
+L03.2.C constructs delivery-aware request errors for internal
+registration failures, interruption, explicit rejection and
+bulk rejection. L03.2.D validates unique settlement and cleanup.
+Integration with the actual public request execution, transport
+send and lifecycle failure paths remains subject to subsequent
+L03 implementation and validation.
 
 The final error code set is refined and tested during implementation.
 
