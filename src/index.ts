@@ -23,6 +23,20 @@ export type { RequestDeliveryState } from './errors/websocket-request-error.js';
 export type { RequestOptions } from './requests/request-options.js';
 
 export type {
+  MessageValidator,
+  ValidationIssue,
+  ValidationResult,
+} from './validation/validation-result.js';
+
+export type {
+  ReplyMessageDescriptor,
+  RequestDescriptor,
+  RequestMessageDescriptor,
+} from './contracts/request-descriptor.js';
+
+export type { default as ContractDescriptor } from './contracts/contract-descriptor.js';
+
+export type {
   WebSocketClientConfig,
   WebSocketUrlProvider,
 } from './connection/websocket-client-config.js';

@@ -15,6 +15,13 @@ import type {
   WebSocketTransportFactory,
   WebSocketUrlProvider,
   RequestOptions,
+  ContractDescriptor,
+  MessageValidator,
+  ReplyMessageDescriptor,
+  RequestDescriptor,
+  RequestMessageDescriptor,
+  ValidationIssue,
+  ValidationResult,
 } from '@osumi/websocket-client';
 
 function check(condition: boolean, message: string): void {
@@ -307,6 +314,140 @@ for (const code of outgoingErrorCodes) {
     'The public outgoing request error contract is incorrect.',
   );
 }
+
+interface ConsumerRequestParameters {
+  readonly id: string;
+}
+
+interface ConsumerResponsePayload {
+  readonly name: string;
+}
+
+const consumerRequestParameters: ConsumerRequestParameters = {
+  id: '123',
+};
+
+const consumerResponsePayload: ConsumerResponsePayload = {
+  name: 'Example',
+};
+
+const validationIssue: ValidationIssue = {
+  path: '',
+  code: 'fixture.invalid',
+  message: 'Unexpected consumer fixture value.',
+};
+
+const validationFailure: ValidationResult<never> = {
+  valid: false,
+  issues: [validationIssue],
+};
+
+/**
+ * Accepts only the known request fixture.
+ *
+ * @param value - Unvalidated fixture value.
+ * @returns The typed request fixture or a validation failure.
+ */
+const validateConsumerParameters: MessageValidator<ConsumerRequestParameters> = (
+  value: unknown,
+): ValidationResult<ConsumerRequestParameters> =>
+  value === consumerRequestParameters
+    ? {
+        valid: true,
+        value: consumerRequestParameters,
+      }
+    : validationFailure;
+
+/**
+ * Accepts only the known response fixture.
+ *
+ * @param value - Unvalidated fixture value.
+ * @returns The typed response fixture or a validation failure.
+ */
+const validateConsumerResponse: MessageValidator<ConsumerResponsePayload> = (
+  value: unknown,
+): ValidationResult<ConsumerResponsePayload> =>
+  value === consumerResponsePayload
+    ? {
+        valid: true,
+        value: consumerResponsePayload,
+      }
+    : validationFailure;
+
+/**
+ * Rejects all envelopes because this consumer does not transmit messages.
+ *
+ * @param _value - Unvalidated message envelope.
+ * @returns A validation failure.
+ */
+const rejectConsumerEnvelope: MessageValidator<unknown> = (
+  _value: unknown,
+): ValidationResult<unknown> => validationFailure;
+
+const consumerRequestMessage: RequestMessageDescriptor<ConsumerRequestParameters> = {
+  messageId: 'example.read.request',
+  action: 'example.read',
+  protocolVersion: 1,
+  correlationPointer: '/data/requestId',
+  validateEnvelope: rejectConsumerEnvelope,
+  validateParameters: validateConsumerParameters,
+};
+
+const consumerReplyMessage: ReplyMessageDescriptor<ConsumerResponsePayload> = {
+  messageId: 'example.read.response',
+  action: 'example.read',
+  protocolVersion: 1,
+  correlationPointer: '/meta/requestId',
+  validateEnvelope: rejectConsumerEnvelope,
+  validatePayload: validateConsumerResponse,
+};
+
+const consumerRequestDescriptor: RequestDescriptor<
+  ConsumerRequestParameters,
+  ConsumerResponsePayload
+> = {
+  operationId: 'example.read',
+  request: consumerRequestMessage,
+  successReplies: [consumerReplyMessage],
+  errorReplies: [],
+};
+
+const consumerContract: ContractDescriptor = {
+  id: 'example',
+  version: '1.0.0',
+  profile: 'osumi-json',
+  requests: [consumerRequestDescriptor],
+};
+
+const validatedParameters: ValidationResult<ConsumerRequestParameters> =
+  consumerRequestDescriptor.request.validateParameters(consumerRequestParameters);
+
+const validatedResponse: ValidationResult<ConsumerResponsePayload> =
+  consumerRequestDescriptor.successReplies[0].validatePayload(consumerResponsePayload);
+
+check(
+  consumerContract.requests[0] === consumerRequestDescriptor,
+  'The public contract descriptor lost its request descriptor.',
+);
+
+check(
+  validatedParameters.valid &&
+    validatedParameters.value === consumerRequestParameters &&
+    validatedParameters.value.id === '123',
+  'The public request descriptor lost its parameter type or original value.',
+);
+
+check(
+  validatedResponse.valid &&
+    validatedResponse.value === consumerResponsePayload &&
+    validatedResponse.value.name === 'Example',
+  'The public reply descriptor lost its response type or original value.',
+);
+
+check(
+  !consumerRequestDescriptor.request.validateParameters(null).valid,
+  'The consumer fixture accepted invalid request parameters.',
+);
 
 const internalPath: string = '@osumi/websocket-client/dist/index.js';
 let privateImportBlocked: boolean = false;
