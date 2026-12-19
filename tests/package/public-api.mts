@@ -491,6 +491,27 @@ check(
   'The public contract configuration error is incorrect.',
 );
 
+const requestValidationErrorCodes: WebSocketClientErrorCode[] = [
+  'UNREGISTERED_REQUEST_DESCRIPTOR',
+  'SCHEMA_VALIDATION_FAILED',
+];
+
+for (const code of requestValidationErrorCodes) {
+  const error: api.WebSocketRequestError = new api.WebSocketRequestError(
+    code,
+    'Pre-send validation failed.',
+    'not-sent',
+  );
+
+  check(
+    error instanceof api.WebSocketClientError &&
+      error.code === code &&
+      error.deliveryState === 'not-sent' &&
+      error.correlationId === undefined,
+    'The public request validation error contract is incorrect.',
+  );
+}
+
 const internalPath: string = '@osumi/websocket-client/dist/index.js';
 let privateImportBlocked: boolean = false;
 
