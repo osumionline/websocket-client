@@ -91,7 +91,12 @@ describe('Request options', (): void => {
   it('should reject invalid cancellation signals', (): void => {
     const fakeSignal: unknown = Object.create(AbortSignal.prototype);
 
-    const proxiedSignal: AbortSignal = new Proxy(new AbortController().signal, {});
+    const revocableSignal: {
+      proxy: AbortSignal;
+      revoke: () => void;
+    } = Proxy.revocable(new AbortController().signal, {});
+
+    revocableSignal.revoke();
 
     const values: readonly unknown[] = [
       null,
@@ -101,7 +106,7 @@ describe('Request options', (): void => {
       {},
       { aborted: false },
       fakeSignal,
-      proxiedSignal,
+      revocableSignal.proxy,
     ];
 
     for (const signal of values) {
