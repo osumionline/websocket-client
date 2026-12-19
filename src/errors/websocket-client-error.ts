@@ -8,7 +8,9 @@ export type WebSocketClientErrorCode =
   | 'CONNECTION_CANCELLED'
   | 'CONNECTION_LOST'
   | 'CLOSING_TIMEOUT'
-  | 'TRANSPORT_CLOSE_FAILED';
+  | 'TRANSPORT_CLOSE_FAILED'
+  | 'CORRELATION_ID_GENERATION_FAILED'
+  | 'CORRELATION_ID_COLLISION';
 
 export class WebSocketClientError extends Error {
   readonly code: WebSocketClientErrorCode;
