@@ -16,6 +16,10 @@ export { WebSocketConfigurationError } from './errors/websocket-configuration-er
 
 export type { WebSocketConfigurationField } from './errors/websocket-configuration-error.js';
 
+export { WebSocketRequestError } from './errors/websocket-request-error.js';
+
+export type { RequestDeliveryState } from './errors/websocket-request-error.js';
+
 export type {
   WebSocketClientConfig,
   WebSocketUrlProvider,

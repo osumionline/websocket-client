@@ -3,6 +3,8 @@ import type {
   ConnectionSnapshot,
   ConnectionState,
   ConnectionStateListener,
+  CorrelationIdGenerator,
+  RequestDeliveryState,
   TransportEvent,
   TransportListener,
   TransportReadyState,
@@ -12,7 +14,6 @@ import type {
   WebSocketTransport,
   WebSocketTransportFactory,
   WebSocketUrlProvider,
-  CorrelationIdGenerator,
 } from '@osumi/websocket-client';
 
 function check(condition: boolean, message: string): void {
@@ -70,7 +71,7 @@ const exportedNames: string[] = Object.keys(api).sort();
 
 check(
   exportedNames.join(',') ===
-    'VERSION,WebSocketClient,WebSocketClientError,WebSocketConfigurationError,createNativeWebSocketTransport',
+    'VERSION,WebSocketClient,WebSocketClientError,WebSocketConfigurationError,WebSocketRequestError,createNativeWebSocketTransport',
   'Unexpected public runtime exports.',
 );
 
@@ -206,6 +207,24 @@ check(
     configurationError.field === expectedField &&
     configurationError.code === 'INVALID_CONFIGURATION',
   'The public configuration error hierarchy is incorrect.',
+);
+
+const requestDeliveryState: RequestDeliveryState = 'possibly-sent';
+const requestCorrelationId: string = '00000000-0000-4000-8000-000000000001';
+
+const requestError: api.WebSocketRequestError = new api.WebSocketRequestError(
+  'REQUEST_TIMEOUT',
+  'WebSocket request timed out.',
+  requestDeliveryState,
+  requestCorrelationId,
+);
+
+check(
+  requestError instanceof api.WebSocketClientError &&
+    requestError.code === 'REQUEST_TIMEOUT' &&
+    requestError.deliveryState === requestDeliveryState &&
+    requestError.correlationId === requestCorrelationId,
+  'The public request error contract is incorrect.',
 );
 
 const internalPath: string = '@osumi/websocket-client/dist/index.js';

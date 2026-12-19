@@ -11,11 +11,23 @@ export type WebSocketClientErrorCode =
   | 'TRANSPORT_CLOSE_FAILED'
   | 'CORRELATION_ID_GENERATION_FAILED'
   | 'CORRELATION_ID_COLLISION'
-  | 'MAX_PENDING_REQUESTS';
+  | 'MAX_PENDING_REQUESTS'
+  | 'TRANSPORT_SEND_FAILED'
+  | 'REQUEST_TIMEOUT'
+  | 'REQUEST_CANCELLED';
 
+/**
+ * Base error for failures reported by the WebSocket client.
+ */
 export class WebSocketClientError extends Error {
   readonly code: WebSocketClientErrorCode;
 
+  /**
+   * Initializes a client error with a stable machine-readable code.
+   *
+   * @param code - Runtime error code.
+   * @param message - Human-readable error description.
+   */
   constructor(code: WebSocketClientErrorCode, message: string) {
     super(message);
 
