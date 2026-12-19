@@ -20,6 +20,8 @@ export { WebSocketRequestError } from './errors/websocket-request-error.js';
 
 export type { RequestDeliveryState } from './errors/websocket-request-error.js';
 
+export type { RequestOptions } from './requests/request-options.js';
+
 export type {
   WebSocketClientConfig,
   WebSocketUrlProvider,

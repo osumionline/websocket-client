@@ -8,11 +8,11 @@ import type {
 import validateWebSocketUrl from './validate-websocket-url.js';
 import { generateCorrelationId } from '../requests/correlation-id-allocator.js';
 import type { CorrelationIdGenerator } from '../requests/correlation-id-allocator.js';
+import isValidTimeout from '../core/is-valid-timeout.js';
 
 const DEFAULT_CONNECTION_TIMEOUT_MS: number = 10000;
 const DEFAULT_CLOSING_TIMEOUT_MS: number = 5000;
 const DEFAULT_REQUEST_TIMEOUT_MS: number = 10000;
-const MAX_TIMEOUT_MS: number = 2147483647;
 const DEFAULT_MAX_PENDING_REQUESTS: number = 32;
 
 function isConfigurationObject(value: unknown): value is Record<string, unknown> {
@@ -96,12 +96,7 @@ function normalizeTimeout(
     return defaultValue;
   }
 
-  if (
-    typeof value !== 'number' ||
-    !Number.isInteger(value) ||
-    value < 1 ||
-    value > MAX_TIMEOUT_MS
-  ) {
+  if (!isValidTimeout(value)) {
     throw new WebSocketConfigurationError(
       field,
       'Timeout must be a positive integer no greater than 2147483647 milliseconds.',

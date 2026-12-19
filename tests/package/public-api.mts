@@ -14,6 +14,7 @@ import type {
   WebSocketTransport,
   WebSocketTransportFactory,
   WebSocketUrlProvider,
+  RequestOptions,
 } from '@osumi/websocket-client';
 
 function check(condition: boolean, message: string): void {
@@ -226,6 +227,38 @@ check(
     requestError.deliveryState === requestDeliveryState &&
     requestError.correlationId === requestCorrelationId,
   'The public request error contract is incorrect.',
+);
+
+const requestController: AbortController = new AbortController();
+
+const requestOptions: RequestOptions = {
+  timeoutMs: 750,
+  signal: requestController.signal,
+};
+
+const defaultRequestOptions: RequestOptions = {};
+
+check(
+  requestOptions.timeoutMs === 750 &&
+    requestOptions.signal === requestController.signal &&
+    defaultRequestOptions.timeoutMs === undefined &&
+    defaultRequestOptions.signal === undefined,
+  'The public request options contract is incorrect.',
+);
+
+const invalidOptionsCode: WebSocketClientErrorCode = 'INVALID_REQUEST_OPTIONS';
+
+const invalidOptionsError: api.WebSocketRequestError = new api.WebSocketRequestError(
+  invalidOptionsCode,
+  'Invalid request options.',
+  'not-sent',
+);
+
+check(
+  invalidOptionsError.code === invalidOptionsCode &&
+    invalidOptionsError.deliveryState === 'not-sent' &&
+    invalidOptionsError.correlationId === undefined,
+  'The public request options error contract is incorrect.',
 );
 
 const internalPath: string = '@osumi/websocket-client/dist/index.js';
