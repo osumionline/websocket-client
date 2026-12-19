@@ -1,4 +1,5 @@
 import type { WebSocketTransportFactory } from '../transport/websocket-transport.js';
+import type { CorrelationIdGenerator } from '../requests/correlation-id-allocator.js';
 
 export type WebSocketUrlProvider = (signal: AbortSignal) => string | Promise<string>;
 
@@ -31,6 +32,21 @@ export interface WebSocketClientConfig {
    * Defaults to 5000 milliseconds.
    */
   readonly closingTimeoutMs?: number;
+
+  /**
+   * Maximum number of simultaneously pending requests.
+   *
+   * Defaults to 32.
+   */
+  readonly maxPendingRequests?: number;
+
+  /**
+   * Optional synchronous UUID version 4 generator for controlled testing.
+   *
+   * Must not deliberately reuse identifiers during the client lifetime.
+   * Defaults to cryptographically secure UUID version 4 generation.
+   */
+  readonly correlationIdGenerator?: CorrelationIdGenerator;
 }
 
 export interface NormalizedConnectionConfig {
@@ -43,4 +59,8 @@ export interface NormalizedConnectionConfig {
   readonly connectionTimeoutMs: number;
 
   readonly closingTimeoutMs: number;
+
+  readonly maxPendingRequests: number;
+
+  readonly correlationIdGenerator: CorrelationIdGenerator;
 }

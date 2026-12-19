@@ -6,7 +6,9 @@ export type WebSocketConfigurationField =
   | 'protocols'
   | 'transportFactory'
   | 'connectionTimeoutMs'
-  | 'closingTimeoutMs';
+  | 'closingTimeoutMs'
+  | 'maxPendingRequests'
+  | 'correlationIdGenerator';
 
 export class WebSocketConfigurationError extends WebSocketClientError {
   readonly field: WebSocketConfigurationField;

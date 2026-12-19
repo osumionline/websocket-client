@@ -14,8 +14,13 @@ import type {
 import type { TransportEvent, WebSocketTransport } from '../transport/websocket-transport.js';
 import closeTransport from '../connection/close-transport.js';
 import safelyUnsubscribe from '../transport/safely-unsubscribe.js';
+import { CorrelationIdAllocator } from '../requests/correlation-id-allocator.js';
+import { PendingRequestRegistry } from '../requests/pending-request-registry.js';
+import type { PendingRequestIdentity } from '../requests/pending-request-registry.js';
 
 interface ClientConnection {
+  readonly generation: symbol;
+
   readonly attempt: ConnectionAttempt;
 
   pending: Promise<void> | undefined;
@@ -29,6 +34,10 @@ interface ClientContext {
   readonly config: NormalizedConnectionConfig;
 
   readonly stateStore: ConnectionStateStore;
+
+  readonly correlationIdAllocator: CorrelationIdAllocator;
+
+  readonly pendingRequests: PendingRequestRegistry<PendingRequestIdentity>;
 
   lifecycleGeneration: symbol;
 
@@ -53,13 +62,28 @@ function createDisposedError(): WebSocketClientError {
   return new WebSocketClientError('CLIENT_DISPOSED', 'WebSocket client is disposed.');
 }
 
+/**
+ * Framework-independent WebSocket client with an isolated connection lifecycle.
+ */
 export default class WebSocketClient {
   readonly #context: ClientContext;
 
+  /**
+   * Initializes the client without opening a connection or generating request identifiers.
+   *
+   * @param config - Client connection and request configuration.
+   * @throws WebSocketConfigurationError if the configuration is invalid.
+   */
   constructor(config: WebSocketClientConfig) {
+    const normalizedConfig: NormalizedConnectionConfig = normalizeConnectionConfig(config);
+
     this.#context = {
-      config: normalizeConnectionConfig(config),
+      config: normalizedConfig,
       stateStore: new ConnectionStateStore(),
+      correlationIdAllocator: new CorrelationIdAllocator(normalizedConfig.correlationIdGenerator),
+      pendingRequests: new PendingRequestRegistry<PendingRequestIdentity>(
+        normalizedConfig.maxPendingRequests,
+      ),
       lifecycleGeneration: Symbol(),
       connection: undefined,
       closing: undefined,
@@ -95,6 +119,12 @@ export default class WebSocketClient {
     return this.#startConnection('connecting');
   }
 
+  /**
+   * Starts or reuses a connection attempt with its own stable generation identifier.
+   *
+   * @param state - Logical state to publish for a newly started attempt.
+   * @returns A promise that settles when connection establishment completes.
+   */
   #startConnection(state: 'connecting' | 'reconnecting'): Promise<void> {
     const current: ClientConnection | undefined = this.#context.connection;
 
@@ -103,6 +133,7 @@ export default class WebSocketClient {
     }
 
     const connection: ClientConnection = {
+      generation: Symbol(),
       attempt: new ConnectionAttempt(this.#context.config.connectionTimeoutMs),
       pending: undefined,
       transport: undefined,
@@ -115,7 +146,7 @@ export default class WebSocketClient {
 
     connection.pending = pending;
 
-    this.#context.lifecycleGeneration = Symbol();
+    this.#context.lifecycleGeneration = connection.generation;
     this.#context.connection = connection;
 
     this.#context.stateStore.update({

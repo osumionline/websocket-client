@@ -1,19 +1,18 @@
 import { WebSocketConfigurationError } from '../errors/websocket-configuration-error.js';
-
 import createNativeWebSocketTransport from '../transport/create-native-websocket-transport.js';
-
 import type { WebSocketTransportFactory } from '../transport/websocket-transport.js';
-
 import type {
   NormalizedConnectionConfig,
   WebSocketUrlProvider,
 } from './websocket-client-config.js';
-
 import validateWebSocketUrl from './validate-websocket-url.js';
+import { generateCorrelationId } from '../requests/correlation-id-allocator.js';
+import type { CorrelationIdGenerator } from '../requests/correlation-id-allocator.js';
 
 const DEFAULT_CONNECTION_TIMEOUT_MS: number = 10000;
 const DEFAULT_CLOSING_TIMEOUT_MS: number = 5000;
 const MAX_TIMEOUT_MS: number = 2147483647;
+const DEFAULT_MAX_PENDING_REQUESTS: number = 32;
 
 function isConfigurationObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -102,6 +101,67 @@ function normalizeTimeout(
   return value;
 }
 
+/**
+ * Checks whether a value has the callable shape of a correlation identifier generator.
+ *
+ * @param value - Unvalidated configuration value.
+ * @returns Whether the value is a function.
+ */
+function isCorrelationIdGenerator(value: unknown): value is CorrelationIdGenerator {
+  return typeof value === 'function';
+}
+
+/**
+ * Selects the configured generator or the secure default without invoking it.
+ *
+ * @param value - Optional generator configuration value.
+ * @returns The selected correlation identifier generator.
+ * @throws WebSocketConfigurationError if the value is not a function.
+ */
+function normalizeCorrelationIdGenerator(value: unknown): CorrelationIdGenerator {
+  if (value === undefined) {
+    return generateCorrelationId;
+  }
+
+  if (!isCorrelationIdGenerator(value)) {
+    throw new WebSocketConfigurationError(
+      'correlationIdGenerator',
+      'WebSocket correlation identifier generator must be a function.',
+    );
+  }
+
+  return value;
+}
+
+/**
+ * Validates the pending request limit and applies the default when omitted.
+ *
+ * @param value - Optional pending request limit.
+ * @returns A positive safe integer capacity.
+ * @throws WebSocketConfigurationError if the supplied capacity is invalid.
+ */
+function normalizeMaxPendingRequests(value: unknown): number {
+  if (value === undefined) {
+    return DEFAULT_MAX_PENDING_REQUESTS;
+  }
+
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 1) {
+    throw new WebSocketConfigurationError(
+      'maxPendingRequests',
+      'Maximum pending requests must be a positive safe integer.',
+    );
+  }
+
+  return value;
+}
+
+/**
+ * Validates client configuration and applies immutable defaults.
+ *
+ * @param config - Unvalidated client configuration.
+ * @returns The normalized and frozen configuration.
+ * @throws WebSocketConfigurationError if any supported configuration value is invalid.
+ */
 export default function normalizeConnectionConfig(config: unknown): NormalizedConnectionConfig {
   if (!isConfigurationObject(config)) {
     throw new WebSocketConfigurationError(
@@ -130,5 +190,9 @@ export default function normalizeConnectionConfig(config: unknown): NormalizedCo
       DEFAULT_CLOSING_TIMEOUT_MS,
       'closingTimeoutMs',
     ),
+
+    maxPendingRequests: normalizeMaxPendingRequests(config.maxPendingRequests),
+
+    correlationIdGenerator: normalizeCorrelationIdGenerator(config.correlationIdGenerator),
   });
 }

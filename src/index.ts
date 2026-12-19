@@ -21,6 +21,8 @@ export type {
   WebSocketUrlProvider,
 } from './connection/websocket-client-config.js';
 
+export type { CorrelationIdGenerator } from './requests/correlation-id-allocator.js';
+
 export { default as WebSocketClient } from './client/websocket-client.js';
 
 export type {

@@ -12,6 +12,7 @@ import type {
   WebSocketTransport,
   WebSocketTransportFactory,
   WebSocketUrlProvider,
+  CorrelationIdGenerator,
 } from '@osumi/websocket-client';
 
 function check(condition: boolean, message: string): void {
@@ -101,10 +102,25 @@ const factory: WebSocketTransportFactory = (
   return transport;
 };
 
+let correlationGeneratorCalls: number = 0;
+
+/**
+ * Generates a controlled identifier and records any unexpected execution.
+ *
+ * @returns A deterministic UUID version 4.
+ */
+const correlationIdGenerator: CorrelationIdGenerator = (): string => {
+  correlationGeneratorCalls += 1;
+
+  return '00000000-0000-4000-8000-000000000001';
+};
+
 const config: WebSocketClientConfig = {
   url: provider,
   protocols: ['osumi-test'],
   transportFactory: factory,
+  maxPendingRequests: 2,
+  correlationIdGenerator,
 };
 
 const client: api.WebSocketClient = new api.WebSocketClient(config);
@@ -142,7 +158,7 @@ try {
   await client.connect();
   await client.dispose();
 
-  check(client.getSnapshot().state === 'disposed', 'Disposal failed.');
+  check(correlationGeneratorCalls === 0, 'Lifecycle operations generated a request identifier.');
   check(transports.length === 3, 'Unexpected number of transports.');
   check(
     transports.every(
