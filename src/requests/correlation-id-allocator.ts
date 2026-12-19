@@ -30,7 +30,7 @@ export class CorrelationIdAllocator {
     return this.#recent.size;
   }
 
-  allocate(pending: ReadonlyMap<string, unknown>): string {
+  allocate(pending: Pick<ReadonlyMap<string, unknown>, 'has'>): string {
     for (let attempt: number = 0; attempt < MAX_GENERATION_ATTEMPTS; attempt += 1) {
       const identifier: string = this.#generateCandidate();
 

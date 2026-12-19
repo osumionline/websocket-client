@@ -10,7 +10,8 @@ export type WebSocketClientErrorCode =
   | 'CLOSING_TIMEOUT'
   | 'TRANSPORT_CLOSE_FAILED'
   | 'CORRELATION_ID_GENERATION_FAILED'
-  | 'CORRELATION_ID_COLLISION';
+  | 'CORRELATION_ID_COLLISION'
+  | 'MAX_PENDING_REQUESTS';
 
 export class WebSocketClientError extends Error {
   readonly code: WebSocketClientErrorCode;
