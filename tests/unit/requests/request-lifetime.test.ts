@@ -227,4 +227,75 @@ describe('RequestLifetime', (): void => {
 
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  it('should not schedule a timer after reentrant cancellation during a clock reading', (): void => {
+    const controller: AbortController = new AbortController();
+    const interruptions: RequestInterruptionCode[] = [];
+
+    let reads: number = 0;
+
+    /**
+     * Simulates cancellation during the first observation clock reading.
+     *
+     * @returns A controlled monotonic timestamp.
+     */
+    const clock: () => number = (): number => {
+      reads += 1;
+
+      if (reads === 2) {
+        controller.abort();
+      }
+
+      return 0;
+    };
+
+    const lifetime: RequestLifetime = new RequestLifetime(100, controller.signal, clock);
+
+    lifetime.start(recordInterruptions(interruptions));
+
+    expect(interruptions).toEqual(['REQUEST_CANCELLED']);
+    expect(lifetime.canStart).toBe(false);
+    expect(lifetime.getInterruption()).toBeUndefined();
+    expect(vi.getTimerCount()).toBe(0);
+
+    vi.advanceTimersByTime(500);
+
+    expect(interruptions).toEqual(['REQUEST_CANCELLED']);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('should prioritize cancellation detected during deadline evaluation', (): void => {
+    const controller: AbortController = new AbortController();
+
+    let reads: number = 0;
+
+    /**
+     * Simulates cancellation while evaluating an expired deadline.
+     *
+     * @returns A controlled monotonic timestamp.
+     */
+    const clock: () => number = (): number => {
+      reads += 1;
+
+      if (reads === 1) {
+        return 0;
+      }
+
+      controller.abort();
+
+      return 100;
+    };
+
+    const lifetime: RequestLifetime = new RequestLifetime(100, controller.signal, clock);
+
+    expect(lifetime.getInterruption()).toBe('REQUEST_CANCELLED');
+
+    const interruptions: RequestInterruptionCode[] = [];
+
+    lifetime.start(recordInterruptions(interruptions));
+
+    expect(interruptions).toEqual(['REQUEST_CANCELLED']);
+    expect(lifetime.canStart).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });

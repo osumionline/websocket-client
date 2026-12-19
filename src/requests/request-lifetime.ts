@@ -71,6 +71,7 @@ export class RequestLifetime {
    * Checks for interruption independently of timer callback execution.
    *
    * @returns The current interruption reason, or undefined if active or finished.
+   * @throws If the internal monotonic clock fails.
    */
   getInterruption(): RequestInterruptionCode | undefined {
     if (this.#finished) {
@@ -81,7 +82,25 @@ export class RequestLifetime {
       return 'REQUEST_CANCELLED';
     }
 
-    return this.#clock() >= this.#deadline ? 'REQUEST_TIMEOUT' : undefined;
+    return this.#getInterruptionAt(this.#clock());
+  }
+
+  /**
+   * Evaluates interruption after a monotonic clock reading.
+   *
+   * @param now - Monotonic timestamp in milliseconds.
+   * @returns Detected interruption, or undefined if active or finished.
+   */
+  #getInterruptionAt(now: number): RequestInterruptionCode | undefined {
+    if (this.#finished) {
+      return undefined;
+    }
+
+    if (this.#signal?.aborted === true) {
+      return 'REQUEST_CANCELLED';
+    }
+
+    return now >= this.#deadline ? 'REQUEST_TIMEOUT' : undefined;
   }
 
   /**
@@ -91,7 +110,8 @@ export class RequestLifetime {
    *
    * @param listener - Internal callback responsible for settling the request.
    * @returns No value.
-   * @throws If observation has already started or the lifetime has finished.
+   * @throws If observation has already started, the lifetime has finished
+   * or the internal monotonic clock fails.
    */
   start(listener: RequestInterruptionListener): void {
     if (!this.canStart) {
@@ -123,23 +143,36 @@ export class RequestLifetime {
   }
 
   /**
-   * Checks for interruption or schedules the remaining deadline interval.
+   * Checks for interruption and schedules the remaining deadline interval
+   * using a single monotonic clock reading.
    *
    * @returns No value.
+   * @throws If the internal monotonic clock fails.
    */
   #schedule(): void {
     if (this.#listener === undefined) {
       return;
     }
 
-    const interruption: RequestInterruptionCode | undefined = this.getInterruption();
+    if (this.#signal?.aborted === true) {
+      this.#notify('REQUEST_CANCELLED');
+      return;
+    }
+
+    const now: number = this.#clock();
+
+    if (this.#finished) {
+      return;
+    }
+
+    const interruption: RequestInterruptionCode | undefined = this.#getInterruptionAt(now);
 
     if (interruption !== undefined) {
       this.#notify(interruption);
       return;
     }
 
-    const remainingMs: number = Math.max(1, Math.ceil(this.#deadline - this.#clock()));
+    const remainingMs: number = Math.max(1, Math.ceil(this.#deadline - now));
 
     this.#timer = setTimeout((): void => {
       this.#timer = undefined;
