@@ -11,6 +11,7 @@ import type { CorrelationIdGenerator } from '../requests/correlation-id-allocato
 
 const DEFAULT_CONNECTION_TIMEOUT_MS: number = 10000;
 const DEFAULT_CLOSING_TIMEOUT_MS: number = 5000;
+const DEFAULT_REQUEST_TIMEOUT_MS: number = 10000;
 const MAX_TIMEOUT_MS: number = 2147483647;
 const DEFAULT_MAX_PENDING_REQUESTS: number = 32;
 
@@ -77,10 +78,19 @@ function normalizeTransportFactory(value: unknown): WebSocketTransportFactory {
   return value;
 }
 
+/**
+ * Validates a timeout or uses its configured default.
+ *
+ * @param value - Unvalidated timeout configuration.
+ * @param defaultValue - Default timeout in milliseconds.
+ * @param field - Configuration field being normalized.
+ * @returns A positive integer timeout representable by native timers.
+ * @throws WebSocketConfigurationError if the timeout is invalid.
+ */
 function normalizeTimeout(
   value: unknown,
   defaultValue: number,
-  field: 'connectionTimeoutMs' | 'closingTimeoutMs',
+  field: 'connectionTimeoutMs' | 'closingTimeoutMs' | 'requestTimeoutMs',
 ): number {
   if (value === undefined) {
     return defaultValue;
@@ -189,6 +199,12 @@ export default function normalizeConnectionConfig(config: unknown): NormalizedCo
       config.closingTimeoutMs,
       DEFAULT_CLOSING_TIMEOUT_MS,
       'closingTimeoutMs',
+    ),
+
+    requestTimeoutMs: normalizeTimeout(
+      config.requestTimeoutMs,
+      DEFAULT_REQUEST_TIMEOUT_MS,
+      'requestTimeoutMs',
     ),
 
     maxPendingRequests: normalizeMaxPendingRequests(config.maxPendingRequests),

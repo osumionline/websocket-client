@@ -7,6 +7,7 @@ export type WebSocketConfigurationField =
   | 'transportFactory'
   | 'connectionTimeoutMs'
   | 'closingTimeoutMs'
+  | 'requestTimeoutMs'
   | 'maxPendingRequests'
   | 'correlationIdGenerator';
 

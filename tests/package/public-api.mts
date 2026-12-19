@@ -122,6 +122,7 @@ const config: WebSocketClientConfig = {
   transportFactory: factory,
   maxPendingRequests: 2,
   correlationIdGenerator,
+  requestTimeoutMs: 1500,
 };
 
 const client: api.WebSocketClient = new api.WebSocketClient(config);

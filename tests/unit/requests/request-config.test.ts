@@ -1,12 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-
 import { WebSocketClient, WebSocketConfigurationError } from '../../../src/index.js';
 import type { CorrelationIdGenerator, WebSocketConfigurationField } from '../../../src/index.js';
-
 import normalizeConnectionConfig from '../../../src/connection/normalize-connection-config.js';
 import type { NormalizedConnectionConfig } from '../../../src/connection/websocket-client-config.js';
 import { generateCorrelationId } from '../../../src/requests/correlation-id-allocator.js';
-
 import { FakeWebSocketTransportFactory } from '../../fixtures/fake-websocket-transport.js';
 import type { FakeWebSocketTransport } from '../../fixtures/fake-websocket-transport.js';
 
@@ -63,6 +60,7 @@ describe('Request configuration', (): void => {
     const config: NormalizedConnectionConfig = normalizeConnectionConfig({ url });
     const client: WebSocketClient = new WebSocketClient({ url });
 
+    expect(config.requestTimeoutMs).toBe(10000);
     expect(config.maxPendingRequests).toBe(32);
     expect(config.correlationIdGenerator).toBe(generateCorrelationId);
     expect(client.getSnapshot().pendingRequests).toBe(0);
@@ -101,6 +99,46 @@ describe('Request configuration', (): void => {
     expect(config.correlationIdGenerator).toBe(generator);
     expect(Object.isFrozen(config)).toBe(true);
     expect(calls).toBe(0);
+  });
+
+  it('should accept independent request timeout boundaries', (): void => {
+    const values: number[] = [1, 1500, 2147483647];
+
+    for (const value of values) {
+      const config: NormalizedConnectionConfig = normalizeConnectionConfig({
+        url,
+        connectionTimeoutMs: 2000,
+        closingTimeoutMs: 3000,
+        requestTimeoutMs: value,
+      });
+
+      expect(config.requestTimeoutMs).toBe(value);
+      expect(config.connectionTimeoutMs).toBe(2000);
+      expect(config.closingTimeoutMs).toBe(3000);
+    }
+  });
+
+  it('should reject invalid request timeouts', (): void => {
+    const values: readonly unknown[] = [
+      null,
+      true,
+      '10000',
+      0,
+      -1,
+      1.5,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      Number.NEGATIVE_INFINITY,
+      2147483648,
+    ];
+
+    for (const value of values) {
+      expectConfigurationFailure({ url, requestTimeoutMs: value }, 'requestTimeoutMs');
+    }
+
+    expect((): void => {
+      new WebSocketClient({ url, requestTimeoutMs: 0 });
+    }).toThrow(WebSocketConfigurationError);
   });
 
   it('should accept positive safe integer capacity boundaries', (): void => {
@@ -174,9 +212,12 @@ describe('Request configuration', (): void => {
         transportFactory: factory.create,
         maxPendingRequests: 2,
         correlationIdGenerator: generator,
+        requestTimeoutMs: 1500,
       });
 
       expect(client.getSnapshot().pendingRequests).toBe(0);
+
+      expect(vi.getTimerCount()).toBe(0);
 
       const connection: Promise<void> = client.connect();
 

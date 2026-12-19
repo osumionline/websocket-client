@@ -34,6 +34,13 @@ export interface WebSocketClientConfig {
   readonly closingTimeoutMs?: number;
 
   /**
+   * Default request deadline in milliseconds.
+   *
+   * Defaults to 10000 milliseconds.
+   */
+  readonly requestTimeoutMs?: number;
+
+  /**
    * Maximum number of simultaneously pending requests.
    *
    * Defaults to 32.
@@ -59,6 +66,8 @@ export interface NormalizedConnectionConfig {
   readonly connectionTimeoutMs: number;
 
   readonly closingTimeoutMs: number;
+
+  readonly requestTimeoutMs: number;
 
   readonly maxPendingRequests: number;
 
