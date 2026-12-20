@@ -9,9 +9,11 @@ import type {
 import type { WebSocketClientErrorCode } from '../../../src/errors/websocket-client-error.js';
 import { WebSocketRequestError } from '../../../src/errors/websocket-request-error.js';
 import {
+  prepareRequestParameters,
   resolveRequestDescriptor,
   validateRequestParameters,
 } from '../../../src/requests/request-preflight.js';
+import type { JsonObject } from '../../../src/protocol/json-value.js';
 
 /**
  * Accepts and preserves any fixture value.
@@ -342,5 +344,142 @@ describe('validateRequestParameters', (): void => {
     expect(error.message).toBe('Request parameters failed contract validation.');
 
     expect(error.cause).toBeUndefined();
+  });
+});
+
+/**
+ * Accepts and preserves an object fixture.
+ *
+ * @param value - Unvalidated fixture value.
+ * @returns The corresponding validation result.
+ */
+function acceptObject(value: unknown): ValidationResult<object> {
+  if (typeof value !== 'object' || value === null) {
+    return {
+      valid: false,
+      issues: [],
+    };
+  }
+
+  return {
+    valid: true,
+    value,
+  };
+}
+
+/**
+ * Simulates a validator attempting to modify its input.
+ *
+ * @param value - Unvalidated fixture value.
+ * @returns A successful result if the mutation is possible.
+ * @throws Error if the value is invalid or immutable.
+ */
+function mutateParameters(value: unknown): ValidationResult<object> {
+  if (typeof value !== 'object' || value === null) {
+    throw new Error('Expected an object.');
+  }
+
+  Object.assign(value, {
+    id: 'modified',
+  });
+
+  return {
+    valid: true,
+    value,
+  };
+}
+
+describe('prepareRequestParameters', (): void => {
+  it('should validate the immutable snapshot instead of caller-owned parameters', (): void => {
+    const parameters: object = {
+      id: '123',
+    };
+
+    const validator: MessageValidator<object> = vi
+      .fn<MessageValidator<object>>()
+      .mockImplementation(acceptObject);
+
+    const descriptor: RequestDescriptor<object, unknown> = createDescriptor(validator);
+
+    const registered: RegisteredRequestDescriptor = resolveRequestDescriptor(
+      createRegistry(descriptor),
+      descriptor,
+    );
+
+    const snapshot: JsonObject = prepareRequestParameters(registered, parameters, 65536);
+
+    expect(snapshot).toEqual(parameters);
+    expect(snapshot).not.toBe(parameters);
+
+    expect(Object.isFrozen(snapshot)).toBe(true);
+    expect(Object.isFrozen(parameters)).toBe(false);
+
+    expect(validator).toHaveBeenCalledTimes(1);
+    expect(validator).toHaveBeenCalledWith(snapshot);
+  });
+
+  it('should prevent a validator from modifying the prepared parameters', (): void => {
+    const parameters: object = {
+      id: '123',
+    };
+
+    const validator: MessageValidator<object> = vi
+      .fn<MessageValidator<object>>()
+      .mockImplementation(mutateParameters);
+
+    const descriptor: RequestDescriptor<object, unknown> = createDescriptor(validator);
+
+    const registered: RegisteredRequestDescriptor = resolveRequestDescriptor(
+      createRegistry(descriptor),
+      descriptor,
+    );
+
+    expectRequestFailure(
+      (): JsonObject => prepareRequestParameters(registered, parameters, 65536),
+      'SCHEMA_VALIDATION_FAILED',
+    );
+
+    expect(parameters).toEqual({
+      id: '123',
+    });
+
+    expect(validator).toHaveBeenCalledTimes(1);
+  });
+
+  it('should not execute validators for invalid or oversized parameters', (): void => {
+    const validator: MessageValidator<object> = vi.fn<MessageValidator<object>>();
+
+    const descriptor: RequestDescriptor<object, unknown> = createDescriptor(validator);
+
+    const registered: RegisteredRequestDescriptor = resolveRequestDescriptor(
+      createRegistry(descriptor),
+      descriptor,
+    );
+
+    expectRequestFailure(
+      (): JsonObject =>
+        prepareRequestParameters(
+          registered,
+          {
+            requestId: 'unexpected',
+          },
+          65536,
+        ),
+      'INVALID_REQUEST_PARAMETERS',
+    );
+
+    expectRequestFailure(
+      (): JsonObject =>
+        prepareRequestParameters(
+          registered,
+          {
+            id: 'x'.repeat(100),
+          },
+          32,
+        ),
+      'MESSAGE_SIZE_LIMIT',
+    );
+
+    expect(validator).not.toHaveBeenCalled();
   });
 });

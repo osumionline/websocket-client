@@ -2,6 +2,8 @@ import type ContractRegistry from '../contracts/contract-registry.js';
 import type { RegisteredRequestDescriptor } from '../contracts/registered-contract.js';
 import { WebSocketRequestError } from '../errors/websocket-request-error.js';
 import isMessageValid from '../validation/is-message-valid.js';
+import type { JsonObject } from '../protocol/json-value.js';
+import snapshotRequestParameters from '../protocol/osumi-json/snapshot-request-parameters.js';
 
 /**
  * Checks the outer object shape required for Osumi JSON request parameters.
@@ -63,4 +65,25 @@ export function validateRequestParameters(
       'not-sent',
     );
   }
+}
+
+/**
+ * Captures and validates independent application parameters before sending.
+ *
+ * @param request - Previously resolved immutable operation.
+ * @param parameters - Unvalidated application parameters.
+ * @param maxOutgoingMessageBytes - Validated outgoing message byte limit.
+ * @returns The validated immutable parameter snapshot.
+ * @throws WebSocketRequestError if preparation or validation fails.
+ */
+export function prepareRequestParameters(
+  request: RegisteredRequestDescriptor,
+  parameters: unknown,
+  maxOutgoingMessageBytes: number,
+): JsonObject {
+  const snapshot: JsonObject = snapshotRequestParameters(parameters, maxOutgoingMessageBytes);
+
+  validateRequestParameters(request, snapshot);
+
+  return snapshot;
 }
