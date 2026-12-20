@@ -55,6 +55,7 @@ function createRequestEnvelope(
  * @param parameters - Validated immutable parameter snapshot.
  * @param correlationId - Previously allocated canonical request identifier.
  * @param maxOutgoingMessageBytes - Validated outgoing message byte limit.
+ * @param beforeEncoding - Optional internal preparation checkpoint.
  * @returns The immutable encoded outgoing request message.
  * @throws WebSocketRequestError if envelope preparation, validation or encoding fails.
  */
@@ -63,6 +64,7 @@ export default function prepareRequestMessage(
   parameters: JsonObject,
   correlationId: string,
   maxOutgoingMessageBytes: number,
+  beforeEncoding?: () => void,
 ): EncodedJsonMessage {
   const envelope: JsonObject = createRequestEnvelope(request, parameters, correlationId);
 
@@ -74,6 +76,8 @@ export default function prepareRequestMessage(
       correlationId,
     );
   }
+
+  beforeEncoding?.();
 
   return encodeJsonMessage(envelope, maxOutgoingMessageBytes, correlationId);
 }

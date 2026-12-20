@@ -41,8 +41,19 @@ export class CorrelationIdAllocator {
     return this.#recent.size;
   }
 
-  allocate(pending: Pick<ReadonlyMap<string, unknown>, 'has'>): string {
+  /**
+   * Allocates an unused canonical UUID version 4 identifier.
+   *
+   * @param pending - Registry used to detect active identifier collisions.
+   * @param beforeAttempt - Optional internal checkpoint before generation attempts.
+   * @returns The allocated correlation identifier.
+   * @throws WebSocketClientError if generation fails or collisions are exhausted.
+   * @throws If the preparation checkpoint interrupts allocation.
+   */
+  allocate(pending: Pick<ReadonlyMap<string, unknown>, 'has'>, beforeAttempt?: () => void): string {
     for (let attempt: number = 0; attempt < MAX_GENERATION_ATTEMPTS; attempt += 1) {
+      beforeAttempt?.();
+
       const identifier: string = this.#generateCandidate();
 
       if (pending.has(identifier) || this.#recent.has(identifier)) {

@@ -73,6 +73,7 @@ export function validateRequestParameters(
  * @param request - Previously resolved immutable operation.
  * @param parameters - Unvalidated application parameters.
  * @param maxOutgoingMessageBytes - Validated outgoing message byte limit.
+ * @param beforeValidation - Optional internal preparation checkpoint.
  * @returns The validated immutable parameter snapshot.
  * @throws WebSocketRequestError if preparation or validation fails.
  */
@@ -80,8 +81,11 @@ export function prepareRequestParameters(
   request: RegisteredRequestDescriptor,
   parameters: unknown,
   maxOutgoingMessageBytes: number,
+  beforeValidation?: () => void,
 ): JsonObject {
   const snapshot: JsonObject = snapshotRequestParameters(parameters, maxOutgoingMessageBytes);
+
+  beforeValidation?.();
 
   validateRequestParameters(request, snapshot);
 
