@@ -1371,7 +1371,145 @@ actual request execution, transport and lifecycle integration.
 No new production dependencies, package version changes or
 public request execution methods were introduced.
 
-Next: L03.3.A, request execution contract and pre-send checks.
+Next at that revision: L03.3.A, request execution contract and pre-send checks.
+
+## 2026-12-19 to 2026-12-20 - L03.3.A - Outgoing request preparation
+
+Status: PASS after the documented Node.js 24 test correction.
+
+Repository: `osumionline/websocket-client`.
+
+Source: Maintainer-reported local validation, reviewed source
+revisions and GitHub Actions job logs.
+
+The initial request options revision
+`0e2f2fe44bb94ab68a4c3d0e5c6ffcbe95edb6723750330c934356c457ee291f`
+had two successful Node.js 26 jobs and two failing Node.js 24 jobs
+in [50514003797](https://github.com/osumionline/websocket-client/actions/runs/50514003797).
+The assertion assumed transparent AbortSignal proxies were always
+invalid. The correction tests a revoked proxy instead and preserves
+the runtime validation policy. All four jobs passed the corrected
+revision.
+
+For the following successful checkpoints all four configured CI
+jobs passed. Coverage and package sizes recorded below are from
+the reviewed job logs, not cross-platform performance measurements.
+
+### L03.3.A.1 - Individual request options (corrected Node.js 24 test)
+
+Revision: `3eaf75dcabfa8812c8b7eae0e69f2610818eb700a3b2c09e88f86139014a3b40`.
+
+CI: [50514963105](https://github.com/osumionline/websocket-client/actions/runs/50514963105).
+
+- CI: four jobs passed.
+- Unit tests: 245 passed across 25 files.
+- Coverage: statements 98.19%, branches 95.83%, functions 100%, lines 98.17%.
+- Package: 72 files; 46.1 kB packed; 212.9 kB unpacked.
+- Installed package consumer: passed.
+
+### L03.3.A.2 - Outgoing message and buffer limits
+
+Revision: `56657ae5b1aedca6cde770178bd13dea75af8d9e8ecd0c14d042b179ee8d20ad`.
+
+CI: [50519263507](https://github.com/osumionline/websocket-client/actions/runs/50519263507).
+
+- CI: four jobs passed.
+- Unit tests: 260 passed across 26 files.
+- Coverage: statements 98.26%, branches 96.09%, functions 100%, lines 98.25%.
+- Package: 75 files; 49.2 kB packed; 226.0 kB unpacked.
+- Installed package consumer: passed.
+
+### L03.3.A.3.1 - Typed request and validation contracts
+
+Revision: `5f751d9d5c139480ff0ee4b079405dff2442edab3f0b367eba89d1774c9f2524`.
+
+CI: [50521501105](https://github.com/osumionline/websocket-client/actions/runs/50521501105).
+
+- CI: four jobs passed.
+- Unit tests: 266 passed across 27 files.
+- Coverage: statements 98.26%, branches 96.09%, functions 100%, lines 98.25%.
+- Package: 84 files; 51.7 kB packed; 235.2 kB unpacked.
+- Installed package consumer: passed.
+
+### L03.3.A.3.2 - Immutable application contract registry
+
+Revision: `baecb019b9df4ea66ff5047200adf4316626060f9629fd7555e53e84ce4d0981`.
+
+CI: [50530830010](https://github.com/osumionline/websocket-client/actions/runs/50530830010).
+
+- CI: four jobs passed.
+- Unit tests: 284 passed across 28 files.
+- Coverage: statements 98.49%, branches 96.57%, functions 100%, lines 98.48%.
+- Package: 90 files; 59.6 kB packed; 273.3 kB unpacked.
+- Installed package consumer: passed.
+
+### L03.3.A.3.3 - Registered descriptor and parameter validation
+
+Revision: `057326bd5b3100ff2bb5cd27f12c4d916bf5d0c5c927fdbd42eb090c2626b0c0`.
+
+CI: [50533041174](https://github.com/osumionline/websocket-client/actions/runs/50533041174).
+
+- CI: four jobs passed.
+- Unit tests: 303 passed across 30 files.
+- Coverage: statements 98.54%, branches 96.79%, functions 100%, lines 98.53%.
+- Package: 96 files; 62.7 kB packed; 286.3 kB unpacked.
+- Installed package consumer: passed.
+
+### L03.3.A.4.1 - Immutable bounded JSON parameters
+
+Revision: `0a8e8bfaf306c36c741211d1799e11589fa7abe2414ac892a969c33b51f084a5`.
+
+CI: [50603317372](https://github.com/osumionline/websocket-client/actions/runs/50603317372).
+
+- CI: four jobs passed.
+- Unit tests: 320 passed across 31 files.
+- Coverage: statements 98.45%, branches 96.62%, functions 100%, lines 98.44%.
+- Package: 102 files; 68.3 kB packed; 310.6 kB unpacked.
+- Installed package consumer: passed.
+
+### L03.3.A.4.2 - Osumi request envelope and encoding
+
+Revision: `902c9d175a2e16f4476385e9f1ca52a16630eb345220f15ed1d9f0cde637d312`.
+
+CI: [50605348252](https://github.com/osumionline/websocket-client/actions/runs/50605348252).
+
+- CI: four jobs passed.
+- Unit tests: 333 passed across 33 files.
+- Coverage: statements 98.33%, branches 96.57%, functions 100%, lines 98.32%.
+- Package: 111 files; 72.9 kB packed; 332.8 kB unpacked.
+- Installed package consumer: passed.
+
+### L03.3.A.5 - Interruptible outgoing preparation
+
+Revision: `b7a5c5e238ebf3fef9209a5c039618e5579c67874f3c99ca80ba6c18f8cb4a93`.
+
+CI: [50611462554](https://github.com/osumionline/websocket-client/actions/runs/50611462554).
+
+- CI: four jobs passed.
+- Unit tests: 349 passed across 34 files.
+- Coverage: statements 98.29%, branches 96.46%, functions 100%, lines 98.28%.
+- Package: 114 files; 77.0 kB packed; 352.9 kB unpacked.
+- Installed package consumer: passed.
+
+L03.3.A adds 116 unit tests since the final L03.2.D.1 revision.
+The last revision validates interruptible preparation across
+option normalization, descriptor lookup, caller data snapshot,
+validator execution, UUID generation and message encoding.
+No request is sent or registered during preparation.
+
+The final L03.2 documentation commit of asyncapi-to-angular
+`897749461d8079ca43b88ca59cd05be44bcbdc0c7644992b4244b09c50e1f77e`
+passed all four jobs in
+[50510709263](https://github.com/osumionline/asyncapi-to-angular/actions/runs/50510709263).
+No generator implementation changes were required for L03.3.A.
+
+L03.3.A documentation consolidation records the completed
+preparation stage. P008, P010 and P011 remain in progress.
+P012, P014 and P015 remain open for incoming processing.
+No public request execution method, actual send, response
+matching, real browser integration or publication is claimed.
+
+Next: L03.3.B, actual request execution and transport integration.
 
 ## Pending validation
 

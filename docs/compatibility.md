@@ -281,11 +281,11 @@ versions must produce deterministic generated output.
 ## 14. Current validation status
 
 The initial repository foundations and implemented
-L02, L03.1 and L03.2 runtime functionality have passed
+L02, L03.1, L03.2 and L03.3.A runtime functionality have passed
 local validation reported by the maintainer.
 
-All four runtime CI jobs passed at the final L03.2.D.1 revision,
-including 233 unit tests and the installed package consumer.
+All four runtime CI jobs passed at the final L03.3.A.5 revision,
+including 349 unit tests and the installed package consumer.
 Secure UUID generation is deferred until identifier allocation
 and requires the default cryptographic API to be available
 at that point.
@@ -302,6 +302,23 @@ identity-safe settlement, conservative delivery classification,
 reentrant cancellation and timer cleanup in all four Node.js
 CI environments. These tests do not validate actual request
 transmission or browser cancellation behavior.
+
+L03.3.A uses standard browser-compatible APIs for options,
+immutable snapshots, synchronous validation and bounded JSON
+encoding without a Node.js-specific runtime dependency.
+
+The initial request option tests assumed that every proxy
+around an AbortSignal would be rejected. Node.js 24 and 26
+differ in transparent proxy behavior. The test was corrected
+to use a revoked proxy for the invalid-signal case rather than
+assuming a universal transparent-proxy result. Both Node.js
+versions pass the corrected suite. This is not a guarantee of
+identical proxy behavior in every browser.
+
+The generator remains at its existing foundation stage; its
+L03.2 documentation consolidation passed all four CI jobs.
+The new runtime descriptor types and installed consumer
+checks do not yet demonstrate generated Angular compatibility.
 
 The GitHub Actions checkout issue has been resolved.
 

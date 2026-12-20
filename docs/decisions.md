@@ -159,6 +159,19 @@ is calculated from a single reading to avoid retaining resources
 after reentrant completion. Internal regression tests validate
 these boundaries without implementing real transport sending.
 
+L03.3.A implements local request option normalization and
+interruptible preparation before any transport send. Preparation
+captures a monotonic deadline after option normalization and checks
+cancellation before expiry, then current connection validity, at
+the relevant checkpoints. All preparation failures are not-sent.
+A correlation identifier is included only after successful allocation.
+Preparation does not reserve a pending slot or schedule a timer.
+
+A successful prepared request belongs to its original generation.
+The subsequent execution path must either transfer its lifetime
+to the pending manager or finish it, and must recheck validity
+and interruption at the actual send boundary.
+
 ## ADR-010 - Correlation integrity
 
 Status: Accepted.
@@ -207,6 +220,18 @@ current generation checks and protocol contract matching must
 still be enforced by the future request execution and response
 processing paths.
 
+L03.3.A introduces the fixed per-client contract registry.
+Resolve requests by exact original registered descriptor identity;
+matching operation IDs or copying metadata is not registration.
+Retain normalized immutable metadata and validator references.
+Do not invoke validators during configuration normalization.
+
+Before each allocation attempt and after successful allocation,
+interruptible preparation rechecks the relevant lifetime,
+generation and capacity constraints. A successfully allocated
+identifier remains in the bounded allocation history even if
+subsequent preparation fails.
+
 ## ADR-011 - Strict runtime validation
 
 Status: Accepted.
@@ -225,6 +250,24 @@ or exact numeric representation.
 Preserve exact application-level integer and decimal values as strings
 when required by the contract.
 
+L03.3.A adds public type-only request and validation contracts.
+Validators are synchronous and must return the original validated
+value, not a coerced, mutated or replacement value. Runtime checks
+require own data properties for the successful result discriminant
+and value, with Object.is identity. Exceptions and malformed or
+asynchronous results fail validation without exposing raw input.
+
+For outgoing JSON, copy the caller's parameters into a deeply
+frozen independent snapshot before validation. Reject unsupported
+JavaScript values, accessors, symbols, sparse arrays, cycles,
+non-finite numbers, unsafe integers and negative zero. Reject
+reserved requestId and protocolVersion fields at the parameter root.
+Do not invoke container toJSON hooks during encoding.
+
+Only the outgoing JavaScript representation is implemented here.
+Duplicate decoded incoming names, original numeric tokens and the
+incoming immutability policy still require L04 implementation.
+
 ## ADR-012 - Bounded resources
 
 Status: Accepted.
@@ -236,6 +279,23 @@ Reconnection must use bounded backoff with jitter.
 
 Resource limits must have documented semantics and must not imply
 absolute process memory or network delivery guarantees.
+
+L03.3.A implements configurable outgoing application-message
+and buffered outgoing limits (65536 and 262144 UTF-8 bytes by
+default). Use an exact UTF-8 byte count and compare against
+the remaining buffer capacity without unsafe addition.
+
+Outgoing JSON processing bounds depth (64) and value nodes
+(32768), counting the root as depth 1 and every value as a node,
+including scalars. Repeated references are copied and counted
+independently; cycles fail. Envelope metadata and containers
+count toward the same limits. An early size lower bound limits
+snapshot work; exact encoded size is enforced separately.
+
+Contract normalization also applies bounded descriptor metadata
+and collection limits. These are application-level controls,
+not guarantees of absolute memory consumption or protection
+against arbitrary application callbacks or proxy behavior.
 
 ## ADR-013 - AsyncAPI specification and supported subset
 

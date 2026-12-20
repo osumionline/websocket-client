@@ -537,6 +537,45 @@ transport transmission, public request execution or real
 protocol response matching. Those acceptance checks remain
 pending.
 
+### 6.4. L03.3.A outgoing request preparation
+
+The L03.3.A tests exercise independently reviewable stages:
+
+- Request option defaulting, valid overrides, invalid inputs,
+  AbortSignal validation and option accessor failures.
+- UTF-8 byte counting, including surrogate pairs and unmatched
+  surrogates, outgoing size limits and buffered amount limits.
+- Public request and validation type compatibility in the
+  installed package consumer.
+- Contract normalization, defensive copying, freezing, exact
+  descriptor identity, duplicate detection, metadata and collection
+  bounds, and invalid property and array shapes.
+- Registered descriptor resolution, synchronous validator result
+  checking, exception sanitization and rejection of transformed
+  and asynchronous validator results.
+- JSON snapshot independence, deep freezing, reserved fields,
+  prototype-safe properties, numeric and structural constraints,
+  cycle detection, shared references, depth, nodes and size bounds.
+- Complete Osumi JSON envelopes, envelope validation, exact encoding
+  and limits including metadata, escaped keys and string values.
+- Interrupted preparation, cancellation and deadline precedence,
+  logical generation invalidation, capacity changes, correlation
+  allocation failures, checkpoints around application callbacks
+  and lifetime cleanup or transfer.
+
+The Node.js 24 failure in the initial request options suite
+was resolved by replacing a version-dependent transparent
+AbortSignal proxy assertion with a revoked-proxy case.
+
+The final L03.3.A.5 revision passes 349 tests in 34 files.
+All four CI jobs pass, including the installed package consumer.
+See the validation log for intermediate revisions and coverage.
+
+Preparation tests do not execute the transport send call,
+perform actual pending registration or demonstrate response
+matching. Public execution and lifecycle integration require
+additional tests in L03.3.B and subsequent sub-blocks.
+
 ## 7. L04 - Events and validation tests
 
 Validate:

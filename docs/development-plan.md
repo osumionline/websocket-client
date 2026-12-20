@@ -384,14 +384,46 @@ L03.2.D.2 consolidates the implementation and validation record.
 Actual request transmission and protocol handling are not
 implemented by this block.
 
-### 7.2. Next implementation block
+### 7.2. Request execution and transport integration
 
-L03.3 will integrate request execution with transport sending
-and the existing logical connection lifecycle.
+L03.3 is in progress. L03.3.A is complete.
 
-Begin with L03.3.A: the request execution contract, request-specific
-options and pre-send checks. Review and finalize the required
-internal and public interfaces before implementing transmission.
+- L03.3.A.1: Individual request options and validation.
+- L03.3.A.2: Outgoing message and buffer limits.
+- L03.3.A.3.1: Typed request and validation contracts.
+- L03.3.A.3.2: Immutable application contract registry.
+- L03.3.A.3.3: Registered descriptor and parameter validation.
+- L03.3.A.4.1: Bounded immutable JSON parameter snapshots.
+- L03.3.A.4.2: Osumi JSON envelope validation and encoding.
+- L03.3.A.5: Interruptible outgoing request preparation.
+- Documentation consolidation after L03.3.A.5.
+
+The implemented preparation pipeline validates options and logical
+connection state, resolves exact registered descriptors, copies and
+bounds JSON parameters, checks validators without accepting transformed
+values, allocates a correlation identifier, builds and validates the
+Osumi JSON envelope and encodes it within the configured byte limit.
+
+It preserves one original generation and uses monotonic interruption
+checks around callback boundaries. No pending slot is reserved and
+no request timer is started during preparation. The caller must take
+ownership of the returned lifetime or finish it. Preparation alone
+does not send requests or handle responses.
+
+The final L03.3.A.5 implementation revision contains 349 passing
+unit tests across 34 files. All four CI jobs passed development
+checks and installed package validation.
+
+### 7.3. Next implementation sub-block
+
+L03.3.B integrates the prepared request with actual pending
+registration, the current transport and logical connection lifecycle.
+Preserve the expected normalized descriptor for response matching,
+transfer or release lifetime ownership, and enforce buffer limits
+using the current transport state.
+
+No public request execution method is implemented at the end of
+L03.3.A.
 
 Subsequent implementation must preserve bounded registration,
 pre-send interruption checks, current connection generation

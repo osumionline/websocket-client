@@ -100,9 +100,13 @@ and reviewed on 2026-12-19.
 
 L03.2 is complete for the internal request management foundations.
 
-The next implementation block is L03.3: request execution
-and transport integration. Begin with L03.3.A, the request
-execution contract and pre-send checks.
+L03.3 request execution and transport integration is in progress.
+L03.3.A request execution contracts and outgoing preparation were
+implemented and reviewed on 2026-12-19 and 2026-12-20.
+
+The next implementation sub-block is L03.3.B: integrate
+request execution, pending registration and the actual transport
+send boundary with the current connection lifecycle.
 
 ## 4. Current implementation state
 
@@ -228,19 +232,45 @@ completion. The joint tests cover reentrant cancellation and
 cleanup, synchronous resolution followed by a send error, and
 32 deterministic cycles containing 96 internal requests.
 
-Request execution, actual transport sending, request-specific
-timeout overrides, protocol response matching and integration
-of generation rejection with the public lifecycle remain pending.
-There is no public request execution API yet.
+L03.3.A.1 implements public RequestOptions and internal
+request-specific timeout and AbortSignal normalization.
+L03.3.A.2 implements configurable UTF-8 outgoing message and
+buffered outgoing byte limits and pre-send checking helpers.
 
-P009 is complete. P008, P010 and P011 remain in progress until
-actual request execution and its lifecycle paths are integrated.
+L03.3.A.3 implements typed validation and request contracts,
+optional contract configuration, an immutable per-client
+contract registry, exact descriptor identity resolution and
+strict synchronous parameter validator result checking.
 
-The runtime contains 233 passing unit tests across 24 files.
-All four configured CI environments passed at the L03.2.D.1
+L03.3.A.4 implements bounded, deeply immutable JSON parameter
+snapshots, reserved metadata protection, Osumi JSON envelope
+construction, whole-envelope validation and exact UTF-8 encoding.
+The original caller object is never frozen or modified.
+
+L03.3.A.5 coordinates these primitives through the internal
+prepareOutgoingRequest function. Preparation is bound to the
+original connection generation and checks interruption,
+connection invalidation and capacity around application callbacks.
+The successful result contains an allocated identifier, a
+normalized descriptor, an encoded message and a fresh lifetime
+whose ownership must be transferred or released.
+
+Preparation does not register requests, start timers, invoke
+transport send or expose a public request execution method.
+Actual buffered amount checks at the transport send boundary,
+response matching and lifecycle rejection integration remain
+pending. A completed preparation does not prove delivery.
+
+P009 is complete. P008, P010 and P011 remain in progress.
+Outgoing JSON counting, numeric and immutability rules are
+implemented; P012, P014 and P015 remain open for incoming
+message processing in L04.
+
+The runtime contains 349 passing unit tests across 34 files.
+All four configured CI environments passed at the L03.3.A.5
 revision, including the installed package consumer.
 
-The next implementation sub-block is L03.3.A.
+The next implementation sub-block is L03.3.B.
 
 ### asyncapi-to-angular
 
@@ -291,22 +321,36 @@ The completed L03.2 sequence is:
 - L03.2.D.1: Joint regression validation and lifetime hardening.
 - L03.2.D.2: Documentation consolidation.
 
-Continue with L03.3.A: define the request execution contract,
-request-specific options and pre-send checks. Review the existing
-architecture and current source before finalizing the method
-and descriptor types. Then integrate the existing manager,
-allocator, request lifetime and current connection identity with
-the actual send boundary and lifecycle invalidation.
+The completed L03.3.A implementation sequence is:
 
-Preserve validation before sending, local deadlines, conservative
-delivery classification and exact generation/identity matching.
-Check the current connection and request after reentrant operations.
-Do not automatically resend a possibly-sent operation.
+- L03.3.A.1: Individual request options and validation.
+- L03.3.A.2: Outgoing message and buffer limits.
+- L03.3.A.3.1: Typed request and validation contracts.
+- L03.3.A.3.2: Immutable application contract registry.
+- L03.3.A.3.3: Registered descriptor and parameter validation.
+- L03.3.A.4.1: Bounded immutable JSON parameter snapshots.
+- L03.3.A.4.2: Osumi JSON envelope validation and encoding.
+- L03.3.A.5: Interruptible outgoing request preparation.
+- Documentation consolidation after L03.3.A.5.
 
-The internal settlement tests do not demonstrate actual request
-transmission or real protocol response matching. Both remain
-subsequent implementation work. Full protocol validation, automatic
-reconnection and Angular integration remain subject to later blocks.
+Continue with L03.3.B: integrate preparation with the current
+connection, pending request manager and actual transport send.
+Review the existing source before finalizing the public method
+and pending response context. Transfer lifetime ownership exactly
+once or release it on failure, check the original connection
+generation and pending handle after reentrant operations, and
+enforce the actual transport buffer and send boundary checks.
+
+Mark possible delivery immediately before entering transport send.
+Use identity-safe unique settlement and release resources on
+failure or connection invalidation. Do not automatically resend
+a possibly-sent operation.
+
+The internal preparation and settlement tests do not demonstrate
+actual request transmission or real protocol response matching.
+Both remain subsequent work. Strict incoming JSON processing,
+automatic reconnection and Angular integration remain subject
+to later blocks.
 
 Each sub-block must remain independently reviewable.
 

@@ -145,6 +145,23 @@ in L03.2.C and L03.2.D. The actual transport send boundary and
 connection loss, disconnection, reconnection and disposal
 settlement still require integration and validation.
 
+L03.3.A adds request option, descriptor, parameter, encoding
+and outgoing size/buffer error paths. P008 remains in progress
+because actual transport and response error behavior is pending.
+
+L03.3.A coordinates bounded request preparation without pending
+registration, timer scheduling or transport use. P010 and P011
+remain in progress until lifetime transfer, live pending tracking,
+send boundaries, response settlement and lifecycle integration
+are validated in the actual execution path.
+
+P012, P014 and P015 have outgoing implementations: depth and
+node counting, safe JavaScript numeric representation and deep
+immutable independent request snapshots. Keep these items open
+for the strict incoming JSON parser and incoming immutability
+policy in L04. P013 remains open; outgoing encoding is not raw
+incoming JSON parsing.
+
 The architecture documentation contains the agreed design
 constraints and proposed defaults.
 
