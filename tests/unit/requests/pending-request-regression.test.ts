@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
 import ConnectionStateStore from '../../../src/connection/connection-state-store.js';
 import type { ConnectionSnapshot } from '../../../src/connection/connection-state.js';
 import { CorrelationIdAllocator } from '../../../src/requests/correlation-id-allocator.js';
@@ -7,6 +6,7 @@ import type { CorrelationIdGenerator } from '../../../src/requests/correlation-i
 import { PendingRequestManager } from '../../../src/requests/pending-request-manager.js';
 import type { PendingRequest } from '../../../src/requests/pending-request-manager.js';
 import { RequestLifetime } from '../../../src/requests/request-lifetime.js';
+import { REGISTERED_REQUEST_DESCRIPTOR } from '../../fixtures/registered-request.js';
 
 describe('Pending request regression scenarios', (): void => {
   let store: ConnectionStateStore;
@@ -31,12 +31,14 @@ describe('Pending request regression scenarios', (): void => {
     const controller: AbortController = new AbortController();
 
     const first: PendingRequest = manager.register(
+      REGISTERED_REQUEST_DESCRIPTOR,
       'first',
       generation,
       new RequestLifetime(100, controller.signal),
     );
 
     const second: PendingRequest = manager.register(
+      REGISTERED_REQUEST_DESCRIPTOR,
       'second',
       generation,
       new RequestLifetime(100, controller.signal),
@@ -86,6 +88,7 @@ describe('Pending request regression scenarios', (): void => {
     const controller: AbortController = new AbortController();
 
     const request: PendingRequest = manager.register(
+      REGISTERED_REQUEST_DESCRIPTOR,
       'first',
       generation,
       new RequestLifetime(100, controller.signal),
@@ -109,9 +112,19 @@ describe('Pending request regression scenarios', (): void => {
   });
 
   it('should preserve unique settlement during reentrant single request cleanup', async (): Promise<void> => {
-    const first: PendingRequest = manager.register('first', generation, new RequestLifetime(100));
+    const first: PendingRequest = manager.register(
+      REGISTERED_REQUEST_DESCRIPTOR,
+      'first',
+      generation,
+      new RequestLifetime(100),
+    );
 
-    const second: PendingRequest = manager.register('second', generation, new RequestLifetime(100));
+    const second: PendingRequest = manager.register(
+      REGISTERED_REQUEST_DESCRIPTOR,
+      'second',
+      generation,
+      new RequestLifetime(100),
+    );
 
     expect(manager.markSendAttempt(first)).toBe(true);
 
@@ -139,7 +152,12 @@ describe('Pending request regression scenarios', (): void => {
 
       secondRejected = manager.reject(second, 'CONNECTION_LOST', 'Connection lost.');
 
-      manager.register('first', generation, new RequestLifetime(100));
+      manager.register(
+        REGISTERED_REQUEST_DESCRIPTOR,
+        'first',
+        generation,
+        new RequestLifetime(100),
+      );
     });
 
     const secondRejection: Promise<void> = expect(second.promise).rejects.toMatchObject({
@@ -209,18 +227,21 @@ describe('Pending request regression scenarios', (): void => {
       const controller: AbortController = new AbortController();
 
       const successful: PendingRequest = manager.register(
+        REGISTERED_REQUEST_DESCRIPTOR,
         allocator.allocate(manager),
         currentGeneration,
         new RequestLifetime(100),
       );
 
       const cancelled: PendingRequest = manager.register(
+        REGISTERED_REQUEST_DESCRIPTOR,
         allocator.allocate(manager),
         currentGeneration,
         new RequestLifetime(100, controller.signal),
       );
 
       const expired: PendingRequest = manager.register(
+        REGISTERED_REQUEST_DESCRIPTOR,
         allocator.allocate(manager),
         currentGeneration,
         new RequestLifetime(100),

@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
 import ConnectionStateStore from '../../../src/connection/connection-state-store.js';
 import type { ConnectionSnapshot } from '../../../src/connection/connection-state.js';
 import { PendingRequestManager } from '../../../src/requests/pending-request-manager.js';
 import type { PendingRequest } from '../../../src/requests/pending-request-manager.js';
 import { RequestLifetime } from '../../../src/requests/request-lifetime.js';
 import { WebSocketRequestError } from '../../../src/errors/websocket-request-error.js';
+import { REGISTERED_REQUEST_DESCRIPTOR } from '../../fixtures/registered-request.js';
 
 describe('PendingRequestManager', (): void => {
   let store: ConnectionStateStore;
@@ -30,7 +30,12 @@ describe('PendingRequestManager', (): void => {
     const controller: AbortController = new AbortController();
     const lifetime: RequestLifetime = new RequestLifetime(100, controller.signal);
 
-    const request: PendingRequest = manager.register('first', generation, lifetime);
+    const request: PendingRequest = manager.register(
+      REGISTERED_REQUEST_DESCRIPTOR,
+      'first',
+      generation,
+      lifetime,
+    );
 
     expect(Object.isFrozen(request)).toBe(true);
     expect(manager.size).toBe(1);
@@ -63,9 +68,19 @@ describe('PendingRequestManager', (): void => {
   });
 
   it('should classify failures before and after a send attempt', async (): Promise<void> => {
-    const first: PendingRequest = manager.register('first', generation, new RequestLifetime(100));
+    const first: PendingRequest = manager.register(
+      REGISTERED_REQUEST_DESCRIPTOR,
+      'first',
+      generation,
+      new RequestLifetime(100),
+    );
 
-    const second: PendingRequest = manager.register('second', generation, new RequestLifetime(100));
+    const second: PendingRequest = manager.register(
+      REGISTERED_REQUEST_DESCRIPTOR,
+      'second',
+      generation,
+      new RequestLifetime(100),
+    );
 
     expect(manager.markSendAttempt(second)).toBe(true);
 
@@ -96,7 +111,12 @@ describe('PendingRequestManager', (): void => {
 
     const lifetime: RequestLifetime = new RequestLifetime(100, undefined, (): number => now);
 
-    const request: PendingRequest = manager.register('first', generation, lifetime);
+    const request: PendingRequest = manager.register(
+      REGISTERED_REQUEST_DESCRIPTOR,
+      'first',
+      generation,
+      lifetime,
+    );
 
     now = 100;
 
@@ -118,7 +138,12 @@ describe('PendingRequestManager', (): void => {
 
     const lifetime: RequestLifetime = new RequestLifetime(100, undefined, (): number => now);
 
-    const request: PendingRequest = manager.register('first', generation, lifetime);
+    const request: PendingRequest = manager.register(
+      REGISTERED_REQUEST_DESCRIPTOR,
+      'first',
+      generation,
+      lifetime,
+    );
 
     expect(manager.markSendAttempt(request)).toBe(true);
 
@@ -139,7 +164,12 @@ describe('PendingRequestManager', (): void => {
   });
 
   it('should settle and release a request when its timeout callback executes', async (): Promise<void> => {
-    const request: PendingRequest = manager.register('first', generation, new RequestLifetime(100));
+    const request: PendingRequest = manager.register(
+      REGISTERED_REQUEST_DESCRIPTOR,
+      'first',
+      generation,
+      new RequestLifetime(100),
+    );
 
     expect(manager.markSendAttempt(request)).toBe(true);
 
@@ -169,9 +199,19 @@ describe('PendingRequestManager', (): void => {
     vi.advanceTimersByTime(100);
     controller.abort('Private cancellation reason');
 
-    const first: PendingRequest = manager.register('first', generation, expired);
+    const first: PendingRequest = manager.register(
+      REGISTERED_REQUEST_DESCRIPTOR,
+      'first',
+      generation,
+      expired,
+    );
 
-    const second: PendingRequest = manager.register('second', generation, cancelled);
+    const second: PendingRequest = manager.register(
+      REGISTERED_REQUEST_DESCRIPTOR,
+      'second',
+      generation,
+      cancelled,
+    );
 
     expect(manager.size).toBe(0);
     expect(store.getSnapshot().pendingRequests).toBe(0);
@@ -197,6 +237,7 @@ describe('PendingRequestManager', (): void => {
     const controller: AbortController = new AbortController();
 
     const request: PendingRequest = manager.register(
+      REGISTERED_REQUEST_DESCRIPTOR,
       'first',
       generation,
       new RequestLifetime(100, controller.signal),
@@ -238,6 +279,7 @@ describe('PendingRequestManager', (): void => {
     });
 
     const request: PendingRequest = manager.register(
+      REGISTERED_REQUEST_DESCRIPTOR,
       'first',
       generation,
       new RequestLifetime(100, controller.signal),
@@ -259,15 +301,30 @@ describe('PendingRequestManager', (): void => {
   it('should reject registration failures without disturbing existing requests', async (): Promise<void> => {
     manager = new PendingRequestManager(1, store);
 
-    const first: PendingRequest = manager.register('first', generation, new RequestLifetime(100));
+    const first: PendingRequest = manager.register(
+      REGISTERED_REQUEST_DESCRIPTOR,
+      'first',
+      generation,
+      new RequestLifetime(100),
+    );
 
     const duplicateLifetime: RequestLifetime = new RequestLifetime(100);
 
-    const duplicate: PendingRequest = manager.register('first', Symbol(), duplicateLifetime);
+    const duplicate: PendingRequest = manager.register(
+      REGISTERED_REQUEST_DESCRIPTOR,
+      'first',
+      Symbol(),
+      duplicateLifetime,
+    );
 
     const excessLifetime: RequestLifetime = new RequestLifetime(100);
 
-    const excess: PendingRequest = manager.register('second', generation, excessLifetime);
+    const excess: PendingRequest = manager.register(
+      REGISTERED_REQUEST_DESCRIPTOR,
+      'second',
+      generation,
+      excessLifetime,
+    );
 
     await Promise.all([
       expect(duplicate.promise).rejects.toMatchObject({
@@ -298,6 +355,7 @@ describe('PendingRequestManager', (): void => {
 
   it('should isolate obsolete and forged request handles from replacement entries', async (): Promise<void> => {
     const previous: PendingRequest = manager.register(
+      REGISTERED_REQUEST_DESCRIPTOR,
       'first',
       generation,
       new RequestLifetime(100),
@@ -317,7 +375,12 @@ describe('PendingRequestManager', (): void => {
 
     await expect(previous.promise).resolves.toBe('previous response');
 
-    const current: PendingRequest = manager.register('first', generation, new RequestLifetime(100));
+    const current: PendingRequest = manager.register(
+      REGISTERED_REQUEST_DESCRIPTOR,
+      'first',
+      generation,
+      new RequestLifetime(100),
+    );
 
     expect(manager.markSendAttempt(previous)).toBe(false);
     expect(manager.resolve(previous, 'obsolete response')).toBe(false);
@@ -339,11 +402,22 @@ describe('PendingRequestManager', (): void => {
   it('should release an obsolete generation before reentrant count notification', async (): Promise<void> => {
     const replacementGeneration: symbol = Symbol();
 
-    const first: PendingRequest = manager.register('first', generation, new RequestLifetime(100));
+    const first: PendingRequest = manager.register(
+      REGISTERED_REQUEST_DESCRIPTOR,
+      'first',
+      generation,
+      new RequestLifetime(100),
+    );
 
-    const second: PendingRequest = manager.register('second', generation, new RequestLifetime(100));
+    const second: PendingRequest = manager.register(
+      REGISTERED_REQUEST_DESCRIPTOR,
+      'second',
+      generation,
+      new RequestLifetime(100),
+    );
 
     const independent: PendingRequest = manager.register(
+      REGISTERED_REQUEST_DESCRIPTOR,
       'independent',
       replacementGeneration,
       new RequestLifetime(100),
@@ -366,7 +440,12 @@ describe('PendingRequestManager', (): void => {
           manager.get('first', generation) === undefined &&
           manager.get('second', generation) === undefined;
 
-        manager.register('first', replacementGeneration, new RequestLifetime(100));
+        manager.register(
+          REGISTERED_REQUEST_DESCRIPTOR,
+          'first',
+          replacementGeneration,
+          new RequestLifetime(100),
+        );
       }
     });
 
@@ -422,12 +501,18 @@ describe('PendingRequestManager', (): void => {
     let now: number = 0;
 
     const first: PendingRequest = manager.register(
+      REGISTERED_REQUEST_DESCRIPTOR,
       'first',
       generation,
       new RequestLifetime(100, undefined, (): number => now),
     );
 
-    const second: PendingRequest = manager.register('second', Symbol(), new RequestLifetime(100));
+    const second: PendingRequest = manager.register(
+      REGISTERED_REQUEST_DESCRIPTOR,
+      'second',
+      Symbol(),
+      new RequestLifetime(100),
+    );
 
     expect(manager.markSendAttempt(first)).toBe(true);
 
@@ -458,12 +543,17 @@ describe('PendingRequestManager', (): void => {
 
     expect(lifetime.canStart).toBe(true);
 
-    const first: PendingRequest = manager.register('first', generation, lifetime);
+    const first: PendingRequest = manager.register(
+      REGISTERED_REQUEST_DESCRIPTOR,
+      'first',
+      generation,
+      lifetime,
+    );
 
     expect(lifetime.canStart).toBe(false);
 
     expect((): void => {
-      manager.register('second', generation, lifetime);
+      manager.register(REGISTERED_REQUEST_DESCRIPTOR, 'second', generation, lifetime);
     }).toThrow('Request lifetime is already in use or finished.');
 
     expect(manager.size).toBe(1);
@@ -476,7 +566,7 @@ describe('PendingRequestManager', (): void => {
     await expect(first.promise).resolves.toBe('response');
 
     expect((): void => {
-      manager.register('third', generation, lifetime);
+      manager.register(REGISTERED_REQUEST_DESCRIPTOR, 'third', generation, lifetime);
     }).toThrow('Request lifetime is already in use or finished.');
 
     expect(manager.size).toBe(0);
@@ -505,7 +595,7 @@ describe('PendingRequestManager', (): void => {
     const lifetime: RequestLifetime = new RequestLifetime(100, undefined, clock);
 
     expect((): void => {
-      manager.register('first', generation, lifetime);
+      manager.register(REGISTERED_REQUEST_DESCRIPTOR, 'first', generation, lifetime);
     }).toThrow('Unexpected internal clock failure.');
 
     expect(manager.size).toBe(0);

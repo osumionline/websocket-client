@@ -6,11 +6,14 @@ import type { RequestDeliveryState } from '../errors/websocket-request-error.js'
 import { PendingRequestRegistry } from './pending-request-registry.js';
 import type { PendingRequestIdentity } from './pending-request-registry.js';
 import type { RequestInterruptionCode, RequestLifetime } from './request-lifetime.js';
+import type { RegisteredRequestDescriptor } from '../contracts/registered-contract.js';
 
 /**
  * Read-only handle identifying one request and its eventual outcome.
  */
 export interface PendingRequest extends PendingRequestIdentity {
+  readonly descriptor: RegisteredRequestDescriptor;
+
   readonly promise: Promise<unknown>;
 }
 
@@ -95,13 +98,19 @@ export class PendingRequestManager {
    *
    * Registration failures and synchronous interruptions reject the returned promise.
    *
+   * @param descriptor - Normalized descriptor for the expected replies.
    * @param correlationId - Previously allocated correlation identifier.
    * @param generation - Owning connection generation.
    * @param lifetime - Fresh request lifetime transferred exclusively to this manager.
    * @returns A handle whose promise represents the eventual request outcome.
    * @throws If the lifetime is already in use, has finished or observation fails unexpectedly.
    */
-  register(correlationId: string, generation: symbol, lifetime: RequestLifetime): PendingRequest {
+  register(
+    descriptor: RegisteredRequestDescriptor,
+    correlationId: string,
+    generation: symbol,
+    lifetime: RequestLifetime,
+  ): PendingRequest {
     if (!lifetime.canStart) {
       throw new Error('Request lifetime is already in use or finished.');
     }
@@ -117,6 +126,7 @@ export class PendingRequestManager {
     );
 
     const handle: PendingRequest = Object.freeze({
+      descriptor,
       correlationId,
       generation,
       promise,
@@ -177,12 +187,29 @@ export class PendingRequestManager {
   }
 
   /**
+   * Checks exact pending identity and settles any detected interruption.
+   *
+   * @param request - Exact handle returned by registration.
+   * @returns Whether the request remains active after the interruption check.
+   */
+  checkActive(request: PendingRequest): boolean {
+    const entry: RegisteredRequest | undefined = this.#find(request);
+
+    if (entry === undefined || this.#settleInterruption(entry)) {
+      return false;
+    }
+
+    return this.#find(request) === entry;
+  }
+
+  /**
    * Marks the request immediately before entering the transport send call.
    *
    * @param request - Exact handle returned by registration.
+   * @param confirmCurrent - Optional internal connection check, evaluated after interruption.
    * @returns Whether a first send attempt may begin.
    */
-  markSendAttempt(request: PendingRequest): boolean {
+  markSendAttempt(request: PendingRequest, confirmCurrent?: () => boolean): boolean {
     const entry: RegisteredRequest | undefined = this.#find(request);
 
     if (entry === undefined || this.#settleInterruption(entry)) {
@@ -193,7 +220,17 @@ export class PendingRequestManager {
       return false;
     }
 
-    entry.deliveryState = 'possibly-sent';
+    if (confirmCurrent !== undefined && !confirmCurrent()) {
+      return false;
+    }
+
+    const current: RegisteredRequest | undefined = this.#find(request);
+
+    if (current?.deliveryState !== 'not-sent' || current !== entry) {
+      return false;
+    }
+
+    current.deliveryState = 'possibly-sent';
 
     return true;
   }

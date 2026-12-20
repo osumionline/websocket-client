@@ -47,7 +47,7 @@ export interface PreparedOutgoingRequest {
   readonly message: EncodedJsonMessage;
 }
 
-const CONNECTION_FAILURE_MESSAGES: Readonly<Record<RequestConnectionFailure, string>> =
+export const CONNECTION_FAILURE_MESSAGES: Readonly<Record<RequestConnectionFailure, string>> =
   Object.freeze({
     CLIENT_DISPOSED: 'WebSocket client is disposed.',
     NOT_CONNECTED: 'WebSocket client is not connected.',
