@@ -1,8 +1,6 @@
 import { WebSocketRequestError } from '../../errors/websocket-request-error.js';
 import type { JsonObject, JsonValue } from '../json-value.js';
-
-const MAX_JSON_DEPTH: number = 64;
-const MAX_JSON_NODES: number = 32768;
+import { MAX_JSON_DEPTH, MAX_JSON_NODES } from '../json-limits.js';
 
 const INVALID_VALUE: Error = new Error('Invalid JSON parameter value.');
 const STRUCTURE_LIMIT: Error = new Error('JSON parameter structure limit exceeded.');

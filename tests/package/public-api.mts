@@ -495,6 +495,7 @@ const requestValidationErrorCodes: WebSocketClientErrorCode[] = [
   'UNREGISTERED_REQUEST_DESCRIPTOR',
   'SCHEMA_VALIDATION_FAILED',
   'INVALID_REQUEST_PARAMETERS',
+  'MESSAGE_ENCODING_FAILED',
 ];
 
 for (const code of requestValidationErrorCodes) {
