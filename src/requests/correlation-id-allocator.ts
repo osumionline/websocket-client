@@ -1,4 +1,5 @@
 import { WebSocketClientError } from '../errors/websocket-client-error.js';
+import normalizeCorrelationId from './normalize-correlation-id.js';
 
 /**
  * Synchronous generator of fresh UUID version 4 correlation identifiers.
@@ -9,8 +10,6 @@ export type CorrelationIdGenerator = () => string;
 
 const MAX_GENERATION_ATTEMPTS: number = 8;
 const MAX_RECENT_IDS: number = 1024;
-const UUID_V4_PATTERN: RegExp =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 
 /**
  * Generates a cryptographically secure UUID version 4.
@@ -71,6 +70,12 @@ export class CorrelationIdAllocator {
     );
   }
 
+  /**
+   * Obtains and canonicalizes one identifier from the configured generator.
+   *
+   * @returns A canonical UUID version 4 identifier.
+   * @throws WebSocketClientError if generation fails or the result is invalid.
+   */
   #generateCandidate(): string {
     let candidate: unknown;
 
@@ -80,15 +85,13 @@ export class CorrelationIdAllocator {
       throw createGenerationError();
     }
 
-    if (
-      typeof candidate !== 'string' ||
-      candidate.length !== 36 ||
-      !UUID_V4_PATTERN.test(candidate)
-    ) {
+    const identifier: string | undefined = normalizeCorrelationId(candidate);
+
+    if (identifier === undefined) {
       throw createGenerationError();
     }
 
-    return candidate.toLowerCase();
+    return identifier;
   }
 
   #remember(identifier: string): void {
