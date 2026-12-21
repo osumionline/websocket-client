@@ -41,6 +41,7 @@ interface RequestSettlement {
 export class PendingRequestManager {
   readonly #registry: PendingRequestRegistry<RegisteredRequest>;
   readonly #stateStore: ConnectionStateStore;
+  readonly #responsesInProgress: WeakSet<PendingRequest> = new WeakSet<PendingRequest>();
 
   /**
    * Initializes an empty request manager.
@@ -236,6 +237,41 @@ export class PendingRequestManager {
   }
 
   /**
+   * Checks whether a pending request can accept a response.
+   *
+   * @param request - Exact registered request handle.
+   * @returns Whether the request is current, uninterrupted and possibly sent.
+   */
+  checkResponseEligible(request: PendingRequest): boolean {
+    return this.#findResponseEligible(request) !== undefined;
+  }
+
+  /**
+   * Runs synchronous response processing exclusively for one exact request handle.
+   *
+   * Nested response processing for the same handle is ignored. The claim is
+   * released even when the trusted operation fails unexpectedly.
+   *
+   * @param request - Exact registered request handle.
+   * @param process - Trusted synchronous response processing operation.
+   * @returns Whether the operation accepted the response.
+   * @throws If the trusted operation fails unexpectedly.
+   */
+  tryProcessResponse(request: PendingRequest, process: () => boolean): boolean {
+    if (this.#responsesInProgress.has(request)) {
+      return false;
+    }
+
+    this.#responsesInProgress.add(request);
+
+    try {
+      return this.checkResponseEligible(request) && process();
+    } finally {
+      this.#responsesInProgress.delete(request);
+    }
+  }
+
+  /**
    * Completes an eligible request with an already validated response.
    *
    * @param request - Exact handle selected by response processing.
@@ -243,19 +279,42 @@ export class PendingRequestManager {
    * @returns Whether the response was accepted.
    */
   resolve(request: PendingRequest, value: unknown): boolean {
-    const entry: RegisteredRequest | undefined = this.#find(request);
+    const entry: RegisteredRequest | undefined = this.#findResponseEligible(request);
 
-    if (entry === undefined || this.#settleInterruption(entry)) {
-      return false;
-    }
-
-    if (entry.deliveryState !== 'possibly-sent') {
+    if (entry === undefined) {
       return false;
     }
 
     return this.#settle(entry, {
       type: 'resolved',
       value,
+    });
+  }
+
+  /**
+   * Rejects one response-eligible request with a sanitized response failure.
+   *
+   * Unlike general rejection, response rejection requires an attempted send.
+   *
+   * @param request - Exact handle selected by response processing.
+   * @param code - Runtime response failure code.
+   * @param message - Sanitized response failure description.
+   * @returns Whether the response failure was accepted.
+   */
+  rejectResponse(
+    request: PendingRequest,
+    code: WebSocketClientErrorCode,
+    message: string,
+  ): boolean {
+    const entry: RegisteredRequest | undefined = this.#findResponseEligible(request);
+
+    if (entry === undefined) {
+      return false;
+    }
+
+    return this.#settle(entry, {
+      type: 'rejected',
+      error: new WebSocketRequestError(code, message, entry.deliveryState, entry.correlationId),
     });
   }
 
@@ -316,6 +375,28 @@ export class PendingRequestManager {
     );
 
     return entry?.handle === request ? entry : undefined;
+  }
+
+  /**
+   * Finds an exact request eligible for response settlement.
+   *
+   * Interruption takes precedence over response handling.
+   *
+   * @param request - Candidate request handle.
+   * @returns The exact possibly-sent and uninterrupted entry, if present.
+   */
+  #findResponseEligible(request: PendingRequest): RegisteredRequest | undefined {
+    const entry: RegisteredRequest | undefined = this.#find(request);
+
+    if (entry === undefined || this.#settleInterruption(entry)) {
+      return undefined;
+    }
+
+    if (entry.deliveryState !== 'possibly-sent' || this.#find(request) !== entry) {
+      return undefined;
+    }
+
+    return entry;
   }
 
   /**
