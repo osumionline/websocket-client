@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
 import WebSocketClient from '../../../src/client/websocket-client.js';
 import * as clientContextModule from '../../../src/client/client-context.js';
 import type { ClientConnection, ClientContext } from '../../../src/client/client-context.js';
@@ -7,13 +6,7 @@ import type { ConnectionSnapshot } from '../../../src/connection/connection-stat
 import type { WebSocketClientConfig } from '../../../src/connection/websocket-client-config.js';
 import type { RegisteredRequestDescriptor } from '../../../src/contracts/registered-contract.js';
 import type { PendingRequest } from '../../../src/requests/pending-request-manager.js';
-import { prepareOutgoingRequest } from '../../../src/requests/prepare-outgoing-request.js';
-import type {
-  PreparedOutgoingRequest,
-  RequestConnectionFailure,
-} from '../../../src/requests/prepare-outgoing-request.js';
 import { RequestLifetime } from '../../../src/requests/request-lifetime.js';
-import { sendPreparedRequest } from '../../../src/requests/send-prepared-request.js';
 import type { TransportReadyState } from '../../../src/transport/websocket-transport.js';
 
 import { FakeWebSocketTransportFactory } from '../../fixtures/fake-websocket-transport.js';
@@ -175,59 +168,15 @@ function registerRequest(
 }
 
 /**
- * Exercises the internal preparation and send pipeline on the actual client context.
+ * Executes a request through the public client API.
  *
  * @param fixture - Established client fixture.
  * @returns The pending request outcome.
- * @throws Error if the connection is unavailable.
  */
 function sendFixtureRequest(fixture: LifecycleFixture): Promise<unknown> {
-  const connection: ClientConnection | undefined = fixture.context.connection;
-
-  if (connection === undefined) {
-    throw new Error('Expected current connection.');
-  }
-
-  /**
-   * Checks the captured fixture connection.
-   *
-   * @returns Failure code when the connection is invalidated.
-   */
-  const getConnectionFailure: () => RequestConnectionFailure | undefined = ():
-    RequestConnectionFailure | undefined => {
-    if (fixture.context.disposal !== undefined) {
-      return 'CLIENT_DISPOSED';
-    }
-
-    if (fixture.context.connection !== connection) {
-      return 'CONNECTION_LOST';
-    }
-
-    return undefined;
-  };
-
-  const prepared: PreparedOutgoingRequest = prepareOutgoingRequest(
-    {
-      generation: connection.generation,
-      config: fixture.context.config,
-      correlationIdAllocator: fixture.context.correlationIdAllocator,
-      pendingRequests: fixture.context.pendingRequests,
-      getConnectionFailure,
-    },
-    REQUEST_DESCRIPTOR,
-    { id: '123' },
-  );
-
-  return sendPreparedRequest(
-    {
-      generation: connection.generation,
-      transport: fixture.transport,
-      pendingRequests: fixture.context.pendingRequests,
-      maxBufferedOutgoingBytes: fixture.context.config.maxBufferedOutgoingBytes,
-      getConnectionFailure,
-    },
-    prepared,
-  );
+  return fixture.client.request(REQUEST_DESCRIPTOR, {
+    id: '123',
+  });
 }
 
 /**

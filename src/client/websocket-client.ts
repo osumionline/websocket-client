@@ -7,12 +7,22 @@ import type {
 } from '../connection/connection-state.js';
 import type { WebSocketClientConfig } from '../connection/websocket-client-config.js';
 import { WebSocketClientError } from '../errors/websocket-client-error.js';
-import { CONNECTION_FAILURE_MESSAGES } from '../requests/prepare-outgoing-request.js';
-import type { RequestConnectionFailure } from '../requests/prepare-outgoing-request.js';
+import {
+  CONNECTION_FAILURE_MESSAGES,
+  prepareOutgoingRequest,
+} from '../requests/prepare-outgoing-request.js';
+import type {
+  PreparedOutgoingRequest,
+  RequestConnectionFailure,
+} from '../requests/prepare-outgoing-request.js';
 import safelyUnsubscribe from '../transport/safely-unsubscribe.js';
 import type { TransportEvent, WebSocketTransport } from '../transport/websocket-transport.js';
 import { createClientContext } from './client-context.js';
 import type { ClientConnection, ClientContext } from './client-context.js';
+import type { RequestDescriptor } from '../contracts/request-descriptor.js';
+import { WebSocketRequestError } from '../errors/websocket-request-error.js';
+import type { RequestOptions } from '../requests/request-options.js';
+import { sendPreparedRequest } from '../requests/send-prepared-request.js';
 
 function createConnectionError(): WebSocketClientError {
   return new WebSocketClientError('CONNECTION_FAILED', 'WebSocket connection attempt failed.');
@@ -48,6 +58,96 @@ export default class WebSocketClient {
 
   subscribeState(listener: ConnectionStateListener): () => void {
     return this.#context.stateStore.subscribe(listener);
+  }
+
+  /**
+   * Executes a registered operation on the current established connection.
+   *
+   * @param descriptor - Public descriptor registered with this client.
+   * @param parameters - Application parameters for the descriptor.
+   * @param options - Optional request timeout and cancellation signal.
+   * @returns A promise for the validated response payload.
+   */
+  request<TRequest extends object, TResponse>(
+    descriptor: RequestDescriptor<TRequest, TResponse>,
+    parameters: NoInfer<TRequest>,
+    options?: RequestOptions,
+  ): Promise<TResponse>;
+
+  /**
+   * Coordinates preparation, registration and transmission of a request.
+   *
+   * @param descriptor - Registered public request descriptor.
+   * @param parameters - Application parameters to validate and encode.
+   * @param options - Optional request controls.
+   * @returns The pending request outcome, including preparation failures.
+   */
+  async request(
+    descriptor: RequestDescriptor<object, unknown>,
+    parameters: object,
+    options?: RequestOptions,
+  ): Promise<unknown> {
+    if (this.#context.disposal !== undefined) {
+      throw new WebSocketRequestError(
+        'CLIENT_DISPOSED',
+        CONNECTION_FAILURE_MESSAGES.CLIENT_DISPOSED,
+        'not-sent',
+      );
+    }
+
+    const connection: ClientConnection | undefined = this.#context.connection;
+
+    const transport: WebSocketTransport | undefined = connection?.transport;
+
+    if (
+      connection === undefined ||
+      transport === undefined ||
+      !this.#isRequestConnectionReady(connection, transport)
+    ) {
+      throw new WebSocketRequestError(
+        'NOT_CONNECTED',
+        CONNECTION_FAILURE_MESSAGES.NOT_CONNECTED,
+        'not-sent',
+      );
+    }
+
+    /**
+     * Checks the captured connection without invoking consumer code.
+     *
+     * @returns Failure code if the original connection is no longer usable.
+     */
+    const getConnectionFailure: () => RequestConnectionFailure | undefined = ():
+      RequestConnectionFailure | undefined => {
+      if (this.#context.disposal !== undefined) {
+        return 'CLIENT_DISPOSED';
+      }
+
+      return this.#isRequestConnectionReady(connection, transport) ? undefined : 'CONNECTION_LOST';
+    };
+
+    const prepared: PreparedOutgoingRequest = prepareOutgoingRequest(
+      {
+        generation: connection.generation,
+        config: this.#context.config,
+        correlationIdAllocator: this.#context.correlationIdAllocator,
+        pendingRequests: this.#context.pendingRequests,
+        getConnectionFailure,
+      },
+      descriptor,
+      parameters,
+      options,
+    );
+
+    return sendPreparedRequest(
+      {
+        generation: connection.generation,
+        transport,
+        pendingRequests: this.#context.pendingRequests,
+        maxBufferedOutgoingBytes: this.#context.config.maxBufferedOutgoingBytes,
+        getConnectionFailure,
+      },
+      prepared,
+    );
   }
 
   connect(): Promise<void> {
@@ -538,6 +638,24 @@ export default class WebSocketClient {
         fail(createConnectionError());
       }
     });
+  }
+
+  /**
+   * Checks whether a captured connection can execute requests.
+   *
+   * @param connection - Captured logical connection.
+   * @param transport - Captured physical transport.
+   * @returns Whether the connection is still established and current.
+   */
+  #isRequestConnectionReady(connection: ClientConnection, transport: WebSocketTransport): boolean {
+    return (
+      this.#isCurrentConnection(connection) &&
+      this.#context.lifecycleGeneration === connection.generation &&
+      connection.transport === transport &&
+      connection.pending === undefined &&
+      this.#context.closing === undefined &&
+      this.#context.stateStore.getSnapshot().ready
+    );
   }
 
   #isCurrentConnection(connection: ClientConnection | undefined): boolean {

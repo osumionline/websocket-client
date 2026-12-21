@@ -35,6 +35,7 @@ class ConsumerTransport implements WebSocketTransport {
   readonly #listeners: Set<TransportListener> = new Set();
 
   readonly bufferedAmount: number = 0;
+  readonly sentMessages: string[] = [];
 
   constructor() {
     queueMicrotask((): void => {
@@ -51,8 +52,18 @@ class ConsumerTransport implements WebSocketTransport {
     return this.#listeners.size;
   }
 
-  send(_data: string): void {
-    throw new Error('Sending messages is outside this consumer check.');
+  /**
+   * Records an outgoing fixture message.
+   *
+   * @param data - Encoded message to submit.
+   * @throws Error if the transport is not open.
+   */
+  send(data: string): void {
+    if (this.#state !== 'open') {
+      throw new Error('Consumer transport is not open.');
+    }
+
+    this.sentMessages.push(data);
   }
 
   close(code: number = 1000): void {
@@ -343,18 +354,34 @@ const validationFailure: ValidationResult<never> = {
 };
 
 /**
- * Accepts only the known request fixture.
+ * Checks whether a value contains the expected request parameters.
  *
  * @param value - Unvalidated fixture value.
- * @returns The typed request fixture or a validation failure.
+ * @returns Whether the value satisfies the fixture parameter type.
+ */
+function isConsumerRequestParameters(value: unknown): value is ConsumerRequestParameters {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    'id' in value &&
+    value.id === '123'
+  );
+}
+
+/**
+ * Accepts and preserves the known request parameters.
+ *
+ * @param value - Unvalidated fixture value.
+ * @returns The original typed parameters or a validation failure.
  */
 const validateConsumerParameters: MessageValidator<ConsumerRequestParameters> = (
   value: unknown,
 ): ValidationResult<ConsumerRequestParameters> =>
-  value === consumerRequestParameters
+  isConsumerRequestParameters(value)
     ? {
         valid: true,
-        value: consumerRequestParameters,
+        value,
       }
     : validationFailure;
 
@@ -375,7 +402,44 @@ const validateConsumerResponse: MessageValidator<ConsumerResponsePayload> = (
     : validationFailure;
 
 /**
- * Rejects all envelopes because this consumer does not transmit messages.
+ * Validates the outgoing consumer fixture envelope.
+ *
+ * @param value - Unvalidated message envelope.
+ * @returns The original envelope or a validation failure.
+ */
+const validateConsumerRequestEnvelope: MessageValidator<unknown> = (
+  value: unknown,
+): ValidationResult<unknown> => {
+  if (
+    typeof value !== 'object' ||
+    value === null ||
+    !('action' in value) ||
+    value.action !== 'example.read' ||
+    !('data' in value)
+  ) {
+    return validationFailure;
+  }
+
+  const data: unknown = value.data;
+
+  if (
+    typeof data !== 'object' ||
+    data === null ||
+    !('protocolVersion' in data) ||
+    data.protocolVersion !== 1 ||
+    !('requestId' in data) ||
+    data.requestId !== requestCorrelationId ||
+    !('id' in data) ||
+    data.id !== '123'
+  ) {
+    return validationFailure;
+  }
+
+  return { valid: true, value };
+};
+
+/**
+ * Rejects response envelopes until incoming dispatch is implemented.
  *
  * @param _value - Unvalidated message envelope.
  * @returns A validation failure.
@@ -389,7 +453,7 @@ const consumerRequestMessage: RequestMessageDescriptor<ConsumerRequestParameters
   action: 'example.read',
   protocolVersion: 1,
   correlationPointer: '/data/requestId',
-  validateEnvelope: rejectConsumerEnvelope,
+  validateEnvelope: validateConsumerRequestEnvelope,
   validateParameters: validateConsumerParameters,
 };
 
@@ -411,6 +475,26 @@ const consumerRequestDescriptor: RequestDescriptor<
   successReplies: [consumerReplyMessage],
   errorReplies: [],
 };
+
+/**
+ * Checks public request types at compile time only.
+ *
+ * @param client - Public client type under test.
+ */
+function verifyRequestTypes(client: api.WebSocketClient): void {
+  // @ts-expect-error The registered request descriptor requires a string id.
+  void client.request(consumerRequestDescriptor, { id: 123 });
+
+  // @ts-expect-error The response is inferred from the registered descriptor.
+  const wrong: Promise<number> = client.request(
+    consumerRequestDescriptor,
+    consumerRequestParameters,
+  );
+
+  void wrong;
+}
+
+void verifyRequestTypes;
 
 const consumerContract: ContractDescriptor = {
   id: 'example',
@@ -451,6 +535,9 @@ check(
 
 const contractClientConfig: WebSocketClientConfig = {
   url: 'ws://example.invalid/socket',
+  protocols: ['osumi-test'],
+  transportFactory: factory,
+  correlationIdGenerator,
   contract: consumerContract,
 };
 
@@ -461,7 +548,58 @@ check(
   'Registering a contract changed the initial connection state.',
 );
 
-await contractClient.dispose();
+const executionController: AbortController = new AbortController();
+
+try {
+  await contractClient.connect();
+
+  const execution: Promise<ConsumerResponsePayload> = contractClient.request(
+    consumerRequestDescriptor,
+    consumerRequestParameters,
+    { signal: executionController.signal },
+  );
+
+  const outcome: Promise<unknown> = execution.catch((error: unknown): unknown => error);
+
+  check(
+    transports.at(-1)?.sentMessages[0] ===
+      JSON.stringify({
+        action: 'example.read',
+        data: {
+          protocolVersion: 1,
+          requestId: requestCorrelationId,
+          id: '123',
+        },
+      }),
+    'The public request method did not submit the expected envelope.',
+  );
+
+  check(
+    contractClient.getSnapshot().pendingRequests === 1 && correlationGeneratorCalls === 1,
+    'The public request method did not register the request.',
+  );
+
+  executionController.abort();
+
+  const result: unknown = await outcome;
+
+  check(
+    result instanceof api.WebSocketRequestError &&
+      result.code === 'REQUEST_CANCELLED' &&
+      result.deliveryState === 'possibly-sent' &&
+      result.correlationId === requestCorrelationId,
+    'The public request method did not report cancellation correctly.',
+  );
+
+  check(
+    contractClient.getSnapshot().pendingRequests === 0,
+    'The public request method leaked a pending request.',
+  );
+} finally {
+  executionController.abort();
+
+  await contractClient.dispose();
+}
 
 check(
   contractClient.getSnapshot().state === 'disposed',
