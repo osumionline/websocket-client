@@ -56,6 +56,9 @@ function areSnapshotsEqual(first: ConnectionSnapshot, second: ConnectionSnapshot
   );
 }
 
+/**
+ * Stores immutable connection snapshots and coordinates their publication.
+ */
 export default class ConnectionStateStore {
   private snapshot: ConnectionSnapshot = createSnapshot({
     state: 'disconnected',
@@ -70,6 +73,7 @@ export default class ConnectionStateStore {
   private readonly subscriptions: Set<StateSubscription> = new Set<StateSubscription>();
 
   private publishing: boolean = false;
+  private batchDepth: number = 0;
 
   getSnapshot(): ConnectionSnapshot {
     return this.snapshot;
@@ -114,8 +118,34 @@ export default class ConnectionStateStore {
     this.publish();
   }
 
+  /**
+   * Applies synchronous internal changes as a single observer publication.
+   *
+   * Snapshot reads remain current. Nested batches defer publication until
+   * the outermost batch completes, even if the operation throws.
+   *
+   * @param operation - Synchronous internal operation.
+   * @throws If the supplied operation throws.
+   */
+  batch(operation: () => void): void {
+    this.batchDepth += 1;
+
+    try {
+      operation();
+    } finally {
+      this.batchDepth -= 1;
+
+      if (this.batchDepth === 0) {
+        this.publish();
+      }
+    }
+  }
+
+  /**
+   * Delivers the latest snapshot without publishing obsolete intermediate values.
+   */
   private publish(): void {
-    if (this.publishing) {
+    if (this.publishing || this.batchDepth > 0) {
       return;
     }
 

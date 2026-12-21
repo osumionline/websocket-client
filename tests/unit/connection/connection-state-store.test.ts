@@ -500,4 +500,74 @@ describe('ConnectionStateStore', (): void => {
 
     expect(store.getSnapshot()).toBe(terminal);
   });
+
+  it('should publish only the final snapshot of nested batches', (): void => {
+    const store: ConnectionStateStore = new ConnectionStateStore();
+
+    const snapshots: ConnectionSnapshot[] = [];
+
+    store.subscribe((snapshot: ConnectionSnapshot): void => {
+      snapshots.push(snapshot);
+    });
+
+    store.batch((): void => {
+      store.update({
+        state: 'connected',
+      });
+
+      store.batch((): void => {
+        store.update({
+          pendingRequests: 2,
+        });
+
+        expect(store.getSnapshot().pendingRequests).toBe(2);
+
+        expect(snapshots).toHaveLength(1);
+      });
+
+      store.update({
+        pendingRequests: 1,
+      });
+
+      expect(snapshots).toHaveLength(1);
+    });
+
+    expect(snapshots).toHaveLength(2);
+
+    expect(snapshots[1]).toBe(store.getSnapshot());
+
+    expect(snapshots[1]).toMatchObject({
+      state: 'connected',
+      ready: true,
+      pendingRequests: 1,
+    });
+  });
+
+  it('should restore snapshot publication after a batch throws', (): void => {
+    const store: ConnectionStateStore = new ConnectionStateStore();
+
+    const states: ConnectionState[] = [];
+
+    store.subscribe((snapshot: ConnectionSnapshot): void => {
+      states.push(snapshot.state);
+    });
+
+    expect((): void => {
+      store.batch((): void => {
+        store.update({
+          state: 'connecting',
+        });
+
+        throw new Error('Fixture batch failure.');
+      });
+    }).toThrow('Fixture batch failure.');
+
+    expect(states).toEqual(['disconnected', 'connecting']);
+
+    store.update({
+      state: 'connected',
+    });
+
+    expect(states).toEqual(['disconnected', 'connecting', 'connected']);
+  });
 });

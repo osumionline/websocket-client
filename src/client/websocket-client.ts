@@ -1,53 +1,18 @@
 import { ConnectionAttempt, createConnectionAbortError } from '../connection/connection-attempt.js';
-import ConnectionStateStore from '../connection/connection-state-store.js';
-import normalizeConnectionConfig from '../connection/normalize-connection-config.js';
+import closeTransport from '../connection/close-transport.js';
 import resolveConnectionUrl from '../connection/resolve-connection-url.js';
-import { WebSocketClientError } from '../errors/websocket-client-error.js';
 import type {
   ConnectionSnapshot,
   ConnectionStateListener,
 } from '../connection/connection-state.js';
-import type {
-  NormalizedConnectionConfig,
-  WebSocketClientConfig,
-} from '../connection/websocket-client-config.js';
-import type { TransportEvent, WebSocketTransport } from '../transport/websocket-transport.js';
-import closeTransport from '../connection/close-transport.js';
+import type { WebSocketClientConfig } from '../connection/websocket-client-config.js';
+import { WebSocketClientError } from '../errors/websocket-client-error.js';
+import { CONNECTION_FAILURE_MESSAGES } from '../requests/prepare-outgoing-request.js';
+import type { RequestConnectionFailure } from '../requests/prepare-outgoing-request.js';
 import safelyUnsubscribe from '../transport/safely-unsubscribe.js';
-import { CorrelationIdAllocator } from '../requests/correlation-id-allocator.js';
-import { PendingRequestManager } from '../requests/pending-request-manager.js';
-
-interface ClientConnection {
-  readonly generation: symbol;
-
-  readonly attempt: ConnectionAttempt;
-
-  pending: Promise<void> | undefined;
-
-  transport: WebSocketTransport | undefined;
-
-  unsubscribe: (() => void) | undefined;
-}
-
-interface ClientContext {
-  readonly config: NormalizedConnectionConfig;
-
-  readonly stateStore: ConnectionStateStore;
-
-  readonly correlationIdAllocator: CorrelationIdAllocator;
-
-  readonly pendingRequests: PendingRequestManager;
-
-  lifecycleGeneration: symbol;
-
-  connection: ClientConnection | undefined;
-
-  closing: Promise<void> | undefined;
-
-  reconnection: Promise<void> | undefined;
-
-  disposal: Promise<void> | undefined;
-}
+import type { TransportEvent, WebSocketTransport } from '../transport/websocket-transport.js';
+import { createClientContext } from './client-context.js';
+import type { ClientConnection, ClientContext } from './client-context.js';
 
 function createConnectionError(): WebSocketClientError {
   return new WebSocketClientError('CONNECTION_FAILED', 'WebSocket connection attempt failed.');
@@ -74,20 +39,7 @@ export default class WebSocketClient {
    * @throws WebSocketConfigurationError if the configuration is invalid.
    */
   constructor(config: WebSocketClientConfig) {
-    const normalizedConfig: NormalizedConnectionConfig = normalizeConnectionConfig(config);
-    const stateStore: ConnectionStateStore = new ConnectionStateStore();
-
-    this.#context = {
-      config: normalizedConfig,
-      stateStore,
-      correlationIdAllocator: new CorrelationIdAllocator(normalizedConfig.correlationIdGenerator),
-      pendingRequests: new PendingRequestManager(normalizedConfig.maxPendingRequests, stateStore),
-      lifecycleGeneration: Symbol(),
-      connection: undefined,
-      closing: undefined,
-      reconnection: undefined,
-      disposal: undefined,
-    };
+    this.#context = createClientContext(config);
   }
 
   getSnapshot(): ConnectionSnapshot {
@@ -182,6 +134,13 @@ export default class WebSocketClient {
     });
   }
 
+  /**
+   * Invalidates the active connection and rejects its pending requests
+   * before starting asynchronous physical transport closure.
+   *
+   * @param state - Logical state during closure.
+   * @returns Shared promise for physical disconnection.
+   */
   #startDisconnection(state: 'closing' | 'reconnecting'): Promise<void> {
     const closing: Promise<void> | undefined = this.#context.closing;
 
@@ -226,10 +185,21 @@ export default class WebSocketClient {
 
     this.#context.connection = undefined;
 
-    this.#context.stateStore.update({
-      state,
-      connectedAt: null,
-      bufferedAmount: 0,
+    const failure: RequestConnectionFailure =
+      this.#context.disposal === undefined ? 'CONNECTION_LOST' : 'CLIENT_DISPOSED';
+
+    this.#context.stateStore.batch((): void => {
+      this.#context.stateStore.update({
+        state,
+        connectedAt: null,
+        bufferedAmount: 0,
+      });
+
+      this.#context.pendingRequests.rejectGeneration(
+        connection.generation,
+        failure,
+        CONNECTION_FAILURE_MESSAGES[failure],
+      );
     });
 
     connection.attempt.cancel();
@@ -367,19 +337,32 @@ export default class WebSocketClient {
     return pending;
   }
 
+  /**
+   * Completes terminal disposal and releases any remaining request resources.
+   *
+   * @param closing - Outstanding physical closure.
+   * @param reconnection - Cancelled reconnection operation.
+   * @returns No value when terminal disposal completes.
+   */
   async #completeDisposal(closing: Promise<void>, reconnection: Promise<void>): Promise<void> {
     try {
       await closing;
     } finally {
       await reconnection;
 
-      this.#context.stateStore.update({
-        state: 'disposed',
-        connectedAt: null,
-        reconnectAttempt: 0,
-        pendingRequests: 0,
-        bufferedAmount: 0,
-        nextReconnectAt: null,
+      this.#context.stateStore.batch((): void => {
+        this.#context.pendingRequests.rejectAll(
+          'CLIENT_DISPOSED',
+          CONNECTION_FAILURE_MESSAGES.CLIENT_DISPOSED,
+        );
+
+        this.#context.stateStore.update({
+          state: 'disposed',
+          connectedAt: null,
+          reconnectAttempt: 0,
+          bufferedAmount: 0,
+          nextReconnectAt: null,
+        });
       });
     }
   }
@@ -561,6 +544,12 @@ export default class WebSocketClient {
     return this.#context.connection === connection;
   }
 
+  /**
+   * Invalidates one current connection and releases its requests and transport.
+   *
+   * @param connection - Connection being released.
+   * @param closeCode - Reported close code when available.
+   */
   #releaseConnection(connection: ClientConnection, closeCode: number | null = null): void {
     if (!this.#isCurrentConnection(connection)) {
       return;
@@ -584,32 +573,48 @@ export default class WebSocketClient {
 
     connection.transport = undefined;
 
-    safelyUnsubscribe(unsubscribe);
-
-    if (transport !== undefined) {
-      try {
-        if (transport.readyState === 'connecting' || transport.readyState === 'open') {
-          transport.close();
-        }
-      } catch {
-        // A physical transport failure must not retain
-        // an invalid logical connection.
-      }
-    }
-
-    if (
-      this.#context.lifecycleGeneration === generation &&
-      this.#isCurrentConnection(undefined) &&
-      this.#context.reconnection === reconnection &&
-      this.#context.closing === undefined &&
-      this.#context.disposal === undefined
-    ) {
+    this.#context.stateStore.batch((): void => {
+      // Make the logical invalidation visible to synchronous snapshot reads.
+      // Delay observer notification until request and transport cleanup completes.
       this.#context.stateStore.update({
         state: reconnection === undefined ? 'disconnected' : 'reconnecting',
         connectedAt: null,
         bufferedAmount: 0,
-        lastCloseCode: closeCode ?? this.getSnapshot().lastCloseCode,
       });
-    }
+
+      this.#context.pendingRequests.rejectGeneration(
+        connection.generation,
+        'CONNECTION_LOST',
+        CONNECTION_FAILURE_MESSAGES.CONNECTION_LOST,
+      );
+
+      safelyUnsubscribe(unsubscribe);
+
+      if (transport !== undefined) {
+        try {
+          if (transport.readyState === 'connecting' || transport.readyState === 'open') {
+            transport.close();
+          }
+        } catch {
+          // A physical transport failure must not retain
+          // an invalid logical connection.
+        }
+      }
+
+      if (
+        this.#context.lifecycleGeneration === generation &&
+        this.#isCurrentConnection(undefined) &&
+        this.#context.reconnection === reconnection &&
+        this.#context.closing === undefined &&
+        this.#context.disposal === undefined
+      ) {
+        this.#context.stateStore.update({
+          state: reconnection === undefined ? 'disconnected' : 'reconnecting',
+          connectedAt: null,
+          bufferedAmount: 0,
+          lastCloseCode: closeCode ?? this.getSnapshot().lastCloseCode,
+        });
+      }
+    });
   }
 }
