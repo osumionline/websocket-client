@@ -652,6 +652,29 @@ for (const code of requestValidationErrorCodes) {
   );
 }
 
+const responseErrorCodes: readonly WebSocketClientErrorCode[] = [
+  'UNEXPECTED_RESPONSE',
+  'SCHEMA_VALIDATION_FAILED',
+  'REMOTE_ERROR',
+];
+
+for (const code of responseErrorCodes) {
+  const error: api.WebSocketRequestError = new api.WebSocketRequestError(
+    code,
+    'Response processing failed.',
+    'possibly-sent',
+    requestCorrelationId,
+  );
+
+  check(
+    error instanceof api.WebSocketClientError &&
+      error.code === code &&
+      error.deliveryState === 'possibly-sent' &&
+      error.correlationId === requestCorrelationId,
+    'The public response error contract is incorrect.',
+  );
+}
+
 const internalPath: string = '@osumi/websocket-client/dist/index.js';
 let privateImportBlocked: boolean = false;
 
